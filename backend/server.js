@@ -110,17 +110,7 @@ app.use((req, res, next) => {
     });
   });
 
-  if (
-    process.env.DEBUG ||
-    (p.startsWith("/api/") &&
-      !p.includes("live-odds") &&
-      !p.includes("live-rates") &&
-      !p.includes("/score/") &&
-      !p.includes("/casino/results/") &&
-      !p.includes("/all-events") &&
-      !p.includes("/market-results") &&
-      !p.endsWith("/state"))
-  ) {
+  if (process.env.DEBUG || (p.startsWith("/api/") && !p.includes("live-odds") && !p.includes("live-rates"))) {
     console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
   }
   next();

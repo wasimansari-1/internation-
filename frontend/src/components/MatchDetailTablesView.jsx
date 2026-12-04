@@ -414,7 +414,7 @@ export default function MatchDetailTablesView({ event, onBack }) {
     }
   };
 
-  // Ultra-low-latency non-overlapping live rate loop (80ms gap for in-play = instant 0.1s ticks)
+  // Ultra-fast live rate polling: 400ms for in-play (matches Betfair/Nice444 high frequency ticks)
   useEffect(() => {
     fetchMarketSnapshot();
     fetchFancyResults();
@@ -428,43 +428,24 @@ export default function MatchDetailTablesView({ event, onBack }) {
       event.oddsData?.inPlay ||
       event.oddsData?.inplay
     );
-    const pollGapMs = isInPlay ? 80 : 1500;
+    const pollInterval = isInPlay ? 400 : 2500;
 
     let isMounted = true;
-    let nextTimer = null;
-    let activeController = null;
-
-    const tickLoop = async () => {
-      if (!isMounted) return;
+    const pollRates = async () => {
       try {
-        activeController = new AbortController();
-        const timeoutId = setTimeout(() => {
-          try { activeController?.abort(); } catch (_) {}
-        }, 1800);
-        const res = await axios.get(`/api/sports/live-rates/${eventId}?sportId=${sportId}`, {
-          signal: activeController.signal,
-        });
-        clearTimeout(timeoutId);
+        const res = await axios.get(`/api/sports/live-rates/${eventId}?sportId=${sportId}`);
         if (isMounted && res.data?.success && res.data?.data) {
           handleRatesUpdate(res.data.data);
         }
-      } catch (e) {
-      } finally {
-        activeController = null;
-        if (isMounted) {
-          nextTimer = setTimeout(tickLoop, pollGapMs);
-        }
-      }
+      } catch (e) {}
     };
 
-    tickLoop();
+    pollRates();
+    const timer = setInterval(pollRates, pollInterval);
 
     return () => {
       isMounted = false;
-      if (nextTimer) clearTimeout(nextTimer);
-      if (activeController) {
-        try { activeController.abort(); } catch (_) {}
-      }
+      clearInterval(timer);
     };
   }, [event]);
 

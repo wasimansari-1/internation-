@@ -430,14 +430,9 @@ class TelemetryService {
     const fetchPromise = (async () => {
       try {
         const data = await fetchFn();
-        if (this.microCache.size >= 500 && !this.microCache.has(cacheKey)) {
-          const oldest = this.microCache.keys().next().value;
-          if (oldest) this.microCache.delete(oldest);
-        }
-        const effectiveTtl = data && data.success === false ? Math.min(ttlMs, 500) : ttlMs;
         this.microCache.set(cacheKey, {
           data,
-          expiresAt: Date.now() + effectiveTtl,
+          expiresAt: Date.now() + ttlMs,
         });
         return data;
       } finally {
@@ -467,11 +462,9 @@ class TelemetryService {
     const now = Date.now();
     this.requestTimestamps.push(now);
 
-    if (this.requestTimestamps.length > 2000) {
-      const cutoff = now - 60000;
-      const firstValid = this.requestTimestamps.findIndex((t) => t >= cutoff);
-      if (firstValid > 0) this.requestTimestamps.splice(0, firstValid);
-      else if (firstValid === -1) this.requestTimestamps.length = 0;
+    const cutoff = now - 60000;
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < cutoff) {
+      this.requestTimestamps.shift();
     }
 
     if (provider === "Nice444" || provider === "Startexch99" || provider === "CBTFexchange" || provider === "Asstarplay") {
@@ -505,7 +498,7 @@ class TelemetryService {
 
     this.requestLog.unshift({
       id: `${now}-${Math.random().toString(36).substr(2, 4)}`,
-      time: new Date(now + 19800000).toISOString().slice(11, 19),
+      time: new Date().toLocaleTimeString("en-IN", { hour12: false }),
       timestamp: now,
       method: method || "GET",
       path: path || "/",

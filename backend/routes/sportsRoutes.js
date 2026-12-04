@@ -76,16 +76,8 @@ router.get("/list", handleSportsCatalog);
 
 // Persistent memory cache for sports event catalog to prevent empty responses during upstream blips
 let cachedAllEvents = [];
-const formattedEventsCache = new Map(); // sportKey -> { data, expiresAt }
 
 async function handleEvents(req, res) {
-  const sportId = req.params.sportId || req.query.sportId;
-  const fmtKey = sportId ? String(sportId) : "all";
-  const fmtCached = formattedEventsCache.get(fmtKey);
-  if (fmtCached && Date.now() < fmtCached.expiresAt) {
-    return res.status(200).json(fmtCached.data);
-  }
-
   const result = await telemetry.deduplicateOrFetch("sports_all_events", 2500, async () => {
     return proxyRequest("/api/exchange/market/matchodds/allEventsList");
   });
@@ -121,28 +113,25 @@ async function handleEvents(req, res) {
     });
   }
 
+  const sportId = req.params.sportId || req.query.sportId;
   if (sportId) {
     const filtered = allRaw.filter((e) => String(e.sportId) === String(sportId));
     const formattedData = filtered.map(formatSportEvent);
-    const payload = {
+    return res.status(200).json({
       success: true,
       message: "Sport events fetched successfully",
       data: formattedData,
       timestamp: new Date().toISOString(),
-    };
-    formattedEventsCache.set(fmtKey, { data: payload, expiresAt: Date.now() + 2000 });
-    return res.status(200).json(payload);
+    });
   }
 
   const formattedData = allRaw.map(formatSportEvent);
-  const payload = {
+  return res.status(200).json({
     success: true,
     message: "All sports events fetched successfully",
     data: formattedData,
     timestamp: new Date().toISOString(),
-  };
-  formattedEventsCache.set(fmtKey, { data: payload, expiresAt: Date.now() + 2000 });
-  return res.status(200).json(payload);
+  });
 }
 
 router.get("/events", handleEvents);
@@ -200,13 +189,11 @@ async function getEventMarketsHandler(req, res) {
   }
 
   const [result, liveRates] = await Promise.all([
-    telemetry.deduplicateOrFetch(`sports_markets_${sportId}_${eventId}`, 1200, () =>
-      proxyRequest("/api/exchange/markets/getMarketsEventList", {
-        eventId: String(eventId),
-        sportId: String(sportId),
-        key: "2",
-      }),
-    ),
+    proxyRequest("/api/exchange/markets/getMarketsEventList", {
+      eventId: String(eventId),
+      sportId: String(sportId),
+      key: "2",
+    }),
     getLiveRatesForEvent(eventId, sportId).catch(() => null),
   ]);
 
@@ -268,23 +255,17 @@ router.get("/:eventId/markets", getEventMarketsHandler);
 
 router.post("/fancy-markets", async (req, res) => {
   const { eventId } = req.body;
-  const result = await telemetry.deduplicateOrFetch(`sports_fancy_${eventId}`, 1000, () =>
-    proxyRequest("/api/exchange/markets/fancyMarketList", {
-      eventId,
-    }),
-  );
+  const result = await proxyRequest("/api/exchange/markets/fancyMarketList", {
+    eventId,
+  });
   res.status(result.statusCode).json(result);
 });
 
 router.post("/market-results", async (req, res) => {
   const { eventId } = req.body;
-  const result = await telemetry.deduplicateOrFetch(
-    `sports_mkt_results_${String(eventId)}`,
-    3000,
-    () =>
-      proxyRequest("/api/exchange/results/getMarketEventResults", {
-        eventId: String(eventId),
-      }),
+  const result = await proxyRequest(
+    "/api/exchange/results/getMarketEventResults",
+    { eventId: String(eventId) },
   );
   res.status(result.statusCode).json(result);
 });
@@ -856,9 +837,7 @@ router.get("/live-rates/:eventId", async (req, res) => {
 // Global exchange ticker news
 router.get("/news", async (req, res) => {
   try {
-    const result = await telemetry.deduplicateOrFetch("sports_global_news", 10000, () =>
-      proxyRequest("/api/exchange/news/exchangeNews", {}),
-    );
+    const result = await proxyRequest("/api/exchange/news/exchangeNews", {});
     const newsText = typeof result?.data?.data === "string" ? result.data.data : "";
     return res.json({
       success: true,
@@ -877,15 +856,11 @@ router.get("/news/:eventId", async (req, res) => {
   try {
     const [liveRates, marketsRes] = await Promise.all([
       getLiveRatesForEvent(eventId, sportId).catch(() => null),
-      telemetry
-        .deduplicateOrFetch(`sports_markets_${sportId}_${eventId}`, 1200, () =>
-          proxyRequest("/api/exchange/markets/getMarketsEventList", {
-            eventId: String(eventId),
-            sportId: String(sportId),
-            key: "2",
-          }),
-        )
-        .catch(() => null),
+      proxyRequest("/api/exchange/markets/getMarketsEventList", {
+        eventId: String(eventId),
+        sportId: String(sportId),
+        key: "2",
+      }).catch(() => null),
     ]);
 
     const raw = marketsRes?.data?.data || {};

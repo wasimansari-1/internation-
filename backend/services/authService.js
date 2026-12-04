@@ -5,27 +5,10 @@ import { telemetry } from "./telemetryService.js";
 axios.defaults.httpsAgent = httpsAgent;
 axios.defaults.httpAgent = httpAgent;
 
-// Multi-account load balancing pool for Nice444 (19 verified accounts with single-flight mutex & auto-isolation)
+// Multi-account load balancing pool for Nice444 (50% traffic sharing between demo52 and rio001)
 export const NICE444_ACCOUNTS = [
-  { userName: "mohitk99", password: "Abcd123" },
-  { userName: "sameerk77", password: "Abcd123" },
-  { userName: "wasimhz", password: "Abcd123" },
-  { userName: "priyamk99", password: "Abcd123" },
-  { userName: "nityasingh", password: "Abcd123" },
-  { userName: "taniyamirza", password: "Abcd123" },
-  { userName: "sanjayk990", password: "Abcd123" },
-  { userName: "maheshrana77", password: "Abcd123" },
-  { userName: "rahulkumar0", password: "Abcd123" },
-  { userName: "rajababu99", password: "Abcd123" },
-  { userName: "riyanparag", password: "Abcd123" },
-  { userName: "nityaig", password: "Abcd123" },
-  { userName: "yasnaya09", password: "Abcd123" },
-  { userName: "taniyax7", password: "Abcd123" },
-  { userName: "mrsujan", password: "Abcd123" },
-  { userName: "ronysingh11", password: "Abcd123" },
-  { userName: "harishbabu", password: "Abcd123" },
-  { userName: "wasimansari99", password: "Abcd123" },
-  { userName: "umeshk55", password: "Abcd123" },
+  { userName: "demo52", password: "Asdf1234" },
+  { userName: "rio001", password: "Asdf1234" },
 ];
 
 const nice444Sessions = NICE444_ACCOUNTS.map((acc) => ({
@@ -35,129 +18,95 @@ const nice444Sessions = NICE444_ACCOUNTS.map((acc) => ({
   intCasino: null,
   userDetail: null,
   tokenExpiry: 0,
-  lastLoginTime: 0,
   failedAttempts: 0,
-  disabledUntil: 0,
-  loginPromise: null,
 }));
 
 let currentNiceAccountIndex = 0;
 let tokenRetryTimer = null;
 
-// Helper to log in a specific Nice444 user session with single-flight lock & auto-isolation
-async function loginNiceAccount(session, forceRefresh = false) {
-  if (session.disabledUntil && Date.now() < session.disabledUntil) {
-    return null;
-  }
-  if (!forceRefresh && session.token && Date.now() < session.tokenExpiry) {
-    return session.token;
-  }
-  if (session.token && Date.now() - session.lastLoginTime < 60000) {
-    return session.token;
-  }
-  if (session.loginPromise) {
-    return session.loginPromise;
-  }
-
-  session.loginPromise = (async () => {
-    try {
-      const res = await axios.post(
-        `${TARGET_BASE}/app/users/userLogin`,
-        {
-          userName: session.userName,
-          password: session.password,
-          ipInfo: {},
+// Helper to log in a specific Nice444 user session
+async function loginNiceAccount(session) {
+  try {
+    const res = await axios.post(
+      `${TARGET_BASE}/app/users/userLogin`,
+      {
+        userName: session.userName,
+        password: session.password,
+        ipInfo: {},
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Origin: TARGET_BASE,
+          Referer: `${TARGET_BASE}/`,
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
         },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Origin: TARGET_BASE,
-            Referer: `${TARGET_BASE}/`,
-            "User-Agent":
-              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-          },
-          timeout: 6000,
-        },
-      );
-      if (res.data?.data?.accessToken) {
-        session.token = res.data.data.accessToken;
-        session.intCasino = res.data.data.intCasino || null;
-        session.userDetail = res.data.data.userDetail || null;
-        session.tokenExpiry = Date.now() + 60 * 60 * 1000;
-        session.lastLoginTime = Date.now();
-        session.failedAttempts = 0;
-        session.disabledUntil = 0;
-        telemetry.recordAuthAttempt("nice444", true);
-        telemetry.recordUpstreamHit("Nice444", `/app/users/userLogin (${session.userName})`, 200, 180);
-        return session.token;
-      }
-    } catch (err) {
-      session.failedAttempts = (session.failedAttempts || 0) + 1;
-      const status = err.response?.status;
-      const msg = err.response?.data?.meta?.message || err.message;
-      console.error(`Error getting Nice444 token for ${session.userName}:`, msg);
-      if (status === 401 || status === 422 || session.failedAttempts >= 3) {
-        session.disabledUntil = Date.now() + 15 * 60 * 1000;
-        session.token = null;
-      }
-      telemetry.recordAuthAttempt("nice444", false, msg);
-    } finally {
-      session.loginPromise = null;
+        timeout: 8000,
+      },
+    );
+    if (res.data?.data?.accessToken) {
+      session.token = res.data.data.accessToken;
+      session.intCasino = res.data.data.intCasino || null;
+      session.userDetail = res.data.data.userDetail || null;
+      session.tokenExpiry = Date.now() + 30 * 60 * 1000;
+      session.failedAttempts = 0;
+      telemetry.recordAuthAttempt("nice444", true);
+      telemetry.recordUpstreamHit("Nice444", `/app/users/userLogin (${session.userName})`, 200, 180);
+      return session.token;
     }
-    return session.token;
-  })();
-
-  return session.loginPromise;
+  } catch (err) {
+    session.failedAttempts++;
+    console.error(`Error getting Nice444 token for ${session.userName}:`, err.message);
+    telemetry.recordAuthAttempt("nice444", false, err.message);
+  }
+  return null;
 }
 
 export const scheduleTokenRetry = () => {
   if (tokenRetryTimer) return;
   tokenRetryTimer = setTimeout(async () => {
     tokenRetryTimer = null;
-    for (const session of nice444Sessions.slice(0, 3)) {
-      if ((!session.disabledUntil || Date.now() >= session.disabledUntil) && (!session.token || Date.now() >= session.tokenExpiry)) {
+    for (const session of nice444Sessions) {
+      if (!session.token || Date.now() >= session.tokenExpiry) {
         await loginNiceAccount(session);
       }
     }
   }, 5000);
 };
 
-// Load balanced getDemoToken across healthy Nice444 accounts (reuses warm tokens first!)
+// 50% Load balanced getDemoToken between demo52 and rio001
 export const getDemoToken = async (forceRefresh = false) => {
-  const now = Date.now();
-  const activePool = nice444Sessions.filter(
-    (s) => !s.disabledUntil || now >= s.disabledUntil,
-  );
-  const pool = activePool.length > 0 ? activePool : nice444Sessions;
+  const primaryIdx = currentNiceAccountIndex % nice444Sessions.length;
+  currentNiceAccountIndex = (currentNiceAccountIndex + 1) % nice444Sessions.length;
+  const secondaryIdx = (primaryIdx + 1) % nice444Sessions.length;
 
-  // Prefer already-authenticated warm sessions so we don't fire 19 parallel logins
-  if (!forceRefresh) {
-    const warmPool = pool.filter((s) => s.token && now < s.tokenExpiry);
-    if (warmPool.length > 0) {
-      const pick = warmPool[currentNiceAccountIndex % warmPool.length];
-      currentNiceAccountIndex = (currentNiceAccountIndex + 1) % warmPool.length;
-      return pick.token;
-    }
+  const primary = nice444Sessions[primaryIdx];
+  const secondary = nice444Sessions[secondaryIdx];
+
+  // 1. If primary account has an active unexpired token and no forceRefresh
+  if (!forceRefresh && primary.token && Date.now() < primary.tokenExpiry) {
+    return primary.token;
   }
 
-  const primaryIdx = currentNiceAccountIndex % pool.length;
-  currentNiceAccountIndex = (currentNiceAccountIndex + 1) % pool.length;
-  const primary = pool[primaryIdx];
-
-  const token = await loginNiceAccount(primary, forceRefresh);
-  if (token) return token;
-
-  for (let i = 1; i < Math.min(pool.length, 4); i++) {
-    const backup = pool[(primaryIdx + i) % pool.length];
-    if (!forceRefresh && backup.token && Date.now() < backup.tokenExpiry) {
-      return backup.token;
-    }
-    const backupToken = await loginNiceAccount(backup, false);
-    if (backupToken) return backupToken;
+  // 2. Perform fresh login for primary account
+  const token = await loginNiceAccount(primary);
+  if (token) {
+    return token;
   }
 
+  // 3. Fallback: If primary login failed, use secondary account immediately
+  if (!forceRefresh && secondary.token && Date.now() < secondary.tokenExpiry) {
+    return secondary.token;
+  }
+  const fallbackToken = await loginNiceAccount(secondary);
+  if (fallbackToken) {
+    return fallbackToken;
+  }
+
+  // Schedule retry if both fail
   scheduleTokenRetry();
-  return primary.token || null;
+  return primary.token || secondary.token || null;
 };
 
 export const getCachedIntCasinoToken = () => {
@@ -351,107 +300,52 @@ export const getStartexchToken = async (forceRefresh = false) => {
   return primary.token || null;
 };
 
-// CBTFexchange Integration (3rd Provider in Multi-Provider Mesh - using verified fresh accounts)
+// CBTFexchange Integration (3rd Provider in Multi-Provider Mesh)
 export const CBTF_BASE = "https://cbtfexchange.com";
-export const CBTF_ACCOUNTS = [
-  { userName: "pridev", password: "Asdf1234", siteKey: "2" },
-  { userName: "khans12", password: "Asdf1234", siteKey: "2" },
-  { userName: "warsa12", password: "Asdf1234", siteKey: "2" },
-];
-export const CBTF_ACCOUNT = CBTF_ACCOUNTS[0];
+export const CBTF_ACCOUNT = {
+  userName: "8292463648",
+  password: "Asdf1234",
+  siteKey: "2",
+};
 
-const cbtfSessions = CBTF_ACCOUNTS.map((acc) => ({
-  ...acc,
-  token: null,
-  tokenExpiry: 0,
-  lastLoginTime: 0,
-  failedAttempts: 0,
-  disabledUntil: 0,
-  loginPromise: null,
-}));
-let currentCbtfAccountIndex = 0;
-
-async function loginCbtfAccount(session, forceRefresh = false) {
-  if (session.disabledUntil && Date.now() < session.disabledUntil) {
-    return null;
-  }
-  if (!forceRefresh && session.token && Date.now() < session.tokenExpiry) {
-    return session.token;
-  }
-  if (session.token && Date.now() - session.lastLoginTime < 60000) {
-    return session.token;
-  }
-  if (session.loginPromise) {
-    return session.loginPromise;
-  }
-
-  session.loginPromise = (async () => {
-    try {
-      const res = await axios.post(
-        `${CBTF_BASE}/app/users/userLogin`,
-        {
-          userName: session.userName,
-          password: session.password,
-          siteKey: session.siteKey,
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Origin: CBTF_BASE,
-            Referer: `${CBTF_BASE}/`,
-            "User-Agent":
-              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-          },
-          timeout: 6000,
-        },
-      );
-      if (res.data?.data?.accessToken) {
-        session.token = res.data.data.accessToken;
-        session.tokenExpiry = Date.now() + 60 * 60 * 1000;
-        session.lastLoginTime = Date.now();
-        session.failedAttempts = 0;
-        session.disabledUntil = 0;
-        telemetry.recordAuthAttempt("cbtfexchange", true);
-        telemetry.recordUpstreamHit("CBTFexchange", `/app/users/userLogin (${session.userName})`, 200, 180);
-        return session.token;
-      }
-    } catch (err) {
-      session.failedAttempts = (session.failedAttempts || 0) + 1;
-      const status = err.response?.status;
-      const msg = err.response?.data?.meta?.message || err.message;
-      console.error(`Error getting CBTFexchange token (${session.userName}):`, msg);
-      if (status === 401 || status === 422 || session.failedAttempts >= 3) {
-        session.disabledUntil = Date.now() + 15 * 60 * 1000;
-        session.token = null;
-      }
-      telemetry.recordAuthAttempt("cbtfexchange", false, msg);
-    } finally {
-      session.loginPromise = null;
-    }
-    return session.token;
-  })();
-
-  return session.loginPromise;
-}
+let cachedCbtfToken = null;
+let cbtfTokenExpiry = 0;
 
 export const getCbtfToken = async (forceRefresh = false) => {
-  const activePool = cbtfSessions.filter(
-    (s) => !s.disabledUntil || Date.now() >= s.disabledUntil,
-  );
-  const pool = activePool.length > 0 ? activePool : cbtfSessions;
-  const primaryIdx = currentCbtfAccountIndex % pool.length;
-  currentCbtfAccountIndex = (currentCbtfAccountIndex + 1) % pool.length;
-
-  const primary = pool[primaryIdx];
-  const token = await loginCbtfAccount(primary, forceRefresh);
-  if (token) return token;
-
-  for (let i = 1; i < pool.length; i++) {
-    const backup = pool[(primaryIdx + i) % pool.length];
-    const backupToken = await loginCbtfAccount(backup, false);
-    if (backupToken) return backupToken;
+  if (!forceRefresh && cachedCbtfToken && Date.now() < cbtfTokenExpiry) {
+    return cachedCbtfToken;
   }
-  return primary.token || null;
+  try {
+    const res = await axios.post(
+      `${CBTF_BASE}/app/users/userLogin`,
+      {
+        userName: CBTF_ACCOUNT.userName,
+        password: CBTF_ACCOUNT.password,
+        siteKey: CBTF_ACCOUNT.siteKey,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Origin: CBTF_BASE,
+          Referer: `${CBTF_BASE}/`,
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+        },
+        timeout: 8000,
+      },
+    );
+    if (res.data?.data?.accessToken) {
+      cachedCbtfToken = res.data.data.accessToken;
+      cbtfTokenExpiry = Date.now() + 30 * 60 * 1000;
+      telemetry.recordAuthAttempt("cbtfexchange", true);
+      telemetry.recordUpstreamHit("CBTFexchange", "/app/users/userLogin", 200, 180);
+      return cachedCbtfToken;
+    }
+  } catch (err) {
+    console.error("Error getting CBTFexchange token:", err.message);
+    telemetry.recordAuthAttempt("cbtfexchange", false, err.message);
+  }
+  return cachedCbtfToken;
 };
 
 // Asstarplay Integration (4th Provider in Multi-Provider Mesh)
@@ -544,9 +438,8 @@ let globalProviderIndex = 0;
 // Bounded Last-Known-Good (LKG) stale fallback cache so brief simultaneous upstream blips never show API errors
 const LKG_CACHE_MAX = 300;
 const LKG_CACHE_TTL_MS = 15 * 60 * 1000;
-const BLOCK_COOLDOWN_MS = 90 * 1000;
+const BLOCK_COOLDOWN_MS = 3 * 60 * 1000;
 const lkgResponseCache = new Map();
-const inFlightProxyRequests = new Map(); // Single-flight deduplication across concurrent users
 
 function saveLkgCache(cacheKey, provider, data) {
   if (lkgResponseCache.size >= LKG_CACHE_MAX && !lkgResponseCache.has(cacheKey)) {
@@ -557,14 +450,6 @@ function saveLkgCache(cacheKey, provider, data) {
 }
 
 export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
-  const cacheKey = `${method}:${endpoint}:${JSON.stringify(payload || {})}`;
-
-  // Single-flight deduplication: 10,000 concurrent callers share 1 upstream request
-  if (inFlightProxyRequests.has(cacheKey)) {
-    return inFlightProxyRequests.get(cacheKey);
-  }
-
-  const task = (async () => {
   const persona = telemetry?.getCurrentPersona ? telemetry.getCurrentPersona() : {
     ip: "103.21.124.5",
     userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -674,6 +559,7 @@ export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
 
   let lastError = null;
   let lastStatus = 500;
+  const cacheKey = `${method}:${endpoint}:${JSON.stringify(payload || {})}`;
 
   // Execute with Instant Auto-Failover across all 4 providers
   for (let i = 0; i < executionOrder.length; i++) {
@@ -698,7 +584,7 @@ export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
           data,
           headers,
           httpsAgent,
-          timeout: 3200,
+          timeout: 5500,
         });
 
         if (response.status >= 200 && response.status < 400 && response.data) {
@@ -733,11 +619,11 @@ export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
 
         if (telemetry?.providerHealth?.[pKey]) {
           telemetry.providerHealth[pKey].consecutiveErrors++;
-          if (isBlocked || telemetry.providerHealth[pKey].consecutiveErrors >= 3) {
+          if (isBlocked) {
             telemetry.providerHealth[pKey].isBlocked = true;
             telemetry.providerHealth[pKey].blockedAt = Date.now();
-            telemetry.providerHealth[pKey].status = isBlocked ? "BLOCKED" : "DEGRADED";
-            telemetry.triggerAutoFailover(pKey, `${p.name} failed (${lastStatus}: ${err.message})`);
+            telemetry.providerHealth[pKey].status = "BLOCKED";
+            telemetry.triggerAutoFailover(pKey, `${p.name} returned HTTP ${lastStatus}`);
           }
         }
         break;
@@ -764,13 +650,5 @@ export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
     statusCode: lastStatus,
     error: lastError || "All providers (Nice444, Startexch99, CBTFexchange, Asstarplay) timed out",
   };
-  })();
-
-  inFlightProxyRequests.set(cacheKey, task);
-  try {
-    return await task;
-  } finally {
-    inFlightProxyRequests.delete(cacheKey);
-  }
 };
 

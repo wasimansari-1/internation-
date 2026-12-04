@@ -1,14 +1,6 @@
 import axios from "axios";
-import https from "https";
 import { proxyRequest } from "./authService.js";
 import { telemetry } from "./telemetryService.js";
-
-// Dedicated persistent keep-alive agent for Firestore (bypasses customLookup DNS overhead)
-const firestoreHttpsAgent = new https.Agent({
-  keepAlive: true,
-  keepAliveMsecs: 30000,
-  maxSockets: 64,
-});
 
 // Multi-project Firestore mapping matching Nice444 original architecture
 export const getFirestoreProjectIdForSport = (sportId = "4") => {
@@ -20,11 +12,10 @@ export const getFirestoreProjectIdForSport = (sportId = "4") => {
   return "other-sports-1bba3";
 };
 
-// 1. In-memory Scoreboard Cache (800ms TTL) + Single-flight deduplication
+// 1. In-memory Scoreboard Cache (1000ms TTL)
 const scoreCache = new Map();
-const inFlightScoreRequests = new Map();
 
-// 2. In-memory Live Rates Cache (100ms TTL) & Single-flight deduplication
+// 2. In-memory Live Rates Cache (200ms TTL) & Single-flight deduplication
 const liveRatesCache = new Map();
 const inFlightRatesRequests = new Map();
 
@@ -38,307 +29,289 @@ export async function getLiveScoreData(eventId, sportId = "4") {
     return cached.data;
   }
 
-  if (inFlightScoreRequests.has(cacheKey)) {
-    return inFlightScoreRequests.get(cacheKey);
-  }
+  const sId = String(sportId || "4");
+  const primaryColl =
+    sId === "1"
+      ? "soccerScore"
+      : sId === "2"
+        ? "tennisScore"
+        : "cricketScore";
 
-  const scoreTask = (async () => {
+  const allColls = [primaryColl, "cricketScore", "soccerScore", "tennisScore"].filter(
+    (c, i, arr) => arr.indexOf(c) === i,
+  );
 
-    const sId = String(sportId || "4");
-    const primaryColl =
-      sId === "1"
-        ? "soccerScore"
-        : sId === "2"
-          ? "tennisScore"
-          : "cricketScore";
+  const url = `https://firestore.googleapis.com/v1/projects/universe-score/databases/(default)/documents:runQuery`;
 
-    const allColls = [primaryColl, "cricketScore", "soccerScore", "tennisScore"].filter(
-      (c, i, arr) => arr.indexOf(c) === i,
-    );
+  try {
+    let targetDoc = null;
+    let usedColl = primaryColl;
 
-    const url = `https://firestore.googleapis.com/v1/projects/universe-score/databases/(default)/documents:runQuery`;
+    // Fast parallel query across primary collection first
+    const primaryQueries = ["eventId", "exEventId"].map((fieldPath) => ({
+      structuredQuery: {
+        from: [{ collectionId: primaryColl }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath },
+            op: "EQUAL",
+            value: { stringValue: eIdStr },
+          },
+        },
+        limit: 1,
+      },
+    }));
 
     try {
-      let targetDoc = null;
-      let usedColl = primaryColl;
-
-      // Fast parallel query across primary collection first
-      const primaryQueries = ["eventId", "exEventId"].map((fieldPath) => ({
-        structuredQuery: {
-          from: [{ collectionId: primaryColl }],
-          where: {
-            fieldFilter: {
-              field: { fieldPath },
-              op: "EQUAL",
-              value: { stringValue: eIdStr },
-            },
-          },
-          limit: 1,
-        },
-      }));
-
-      try {
-        const primaryResults = await Promise.all(
-          primaryQueries.map((q) =>
-            axios.post(url, q, { httpsAgent: firestoreHttpsAgent, timeout: 1400 }).catch(() => null),
-          ),
-        );
-        for (const res of primaryResults) {
-          if (res?.data?.[0]?.document?.fields) {
-            targetDoc = res.data[0].document.fields;
-            usedColl = primaryColl;
-            break;
-          }
-        }
-      } catch (e) { }
-
-      // Fallback: search other collections if not found in primary
-      if (!targetDoc) {
-        const otherColls = allColls.filter((c) => c !== primaryColl);
-        for (const coll of otherColls) {
-          const otherQueries = ["eventId", "exEventId"].map((fieldPath) => ({
-            structuredQuery: {
-              from: [{ collectionId: coll }],
-              where: {
-                fieldFilter: {
-                  field: { fieldPath },
-                  op: "EQUAL",
-                  value: { stringValue: eIdStr },
-                },
-              },
-              limit: 1,
-            },
-          }));
-
-          try {
-            const results = await Promise.all(
-              otherQueries.map((q) =>
-                axios.post(url, q, { httpsAgent: firestoreHttpsAgent, timeout: 1200 }).catch(() => null),
-              ),
-            );
-            for (const res of results) {
-              if (res?.data?.[0]?.document?.fields) {
-                targetDoc = res.data[0].document.fields;
-                usedColl = coll;
-                break;
-              }
-            }
-          } catch (e) { }
-          if (targetDoc) break;
-        }
-      }
-
-      if (!targetDoc) {
-        // If we have stale cached data, keep serving it to prevent UI freeze
-        if (cached?.data) {
-          return cached.data;
-        }
-        return null;
-      }
-      telemetry.recordUpstreamHit("Firestore (Score)", "live-score", 200, 80);
-
-      const isSoccer = usedColl === "soccerScore" || sId === "1";
-      const isTennis = usedColl === "tennisScore" || sId === "2";
-
-      // Parse slider array (find score item)
-      const sliders =
-        targetDoc.slider?.arrayValue?.values ||
-        targetDoc.sliderData?.arrayValue?.values ||
-        [];
-
-      let scoreSlider = null;
-      for (const s of sliders) {
-        const sf = s.mapValue?.fields || {};
-        if (sf.score?.mapValue?.fields?.scoreItems) {
-          scoreSlider = sf.score.mapValue.fields;
+      const primaryResults = await Promise.all(
+        primaryQueries.map((q) =>
+          axios.post(url, q, { timeout: 1400 }).catch(() => null),
+        ),
+      );
+      for (const res of primaryResults) {
+        if (res?.data?.[0]?.document?.fields) {
+          targetDoc = res.data[0].document.fields;
+          usedColl = primaryColl;
           break;
         }
-        if (sf.score?.mapValue?.fields) {
-          scoreSlider = sf.score.mapValue.fields;
-        }
       }
+    } catch (e) {}
 
-      const teamInfo = scoreSlider?.teamInfo?.mapValue?.fields || {};
-      const team1Name =
-        teamInfo.team1Name?.stringValue || targetDoc.team1Name?.stringValue || "Team 1";
-      const team2Name =
-        teamInfo.team2Name?.stringValue || targetDoc.team2Name?.stringValue || "Team 2";
+    // Fallback: search other collections if not found in primary
+    if (!targetDoc) {
+      const otherColls = allColls.filter((c) => c !== primaryColl);
+      for (const coll of otherColls) {
+        const otherQueries = ["eventId", "exEventId"].map((fieldPath) => ({
+          structuredQuery: {
+            from: [{ collectionId: coll }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath },
+                op: "EQUAL",
+                value: { stringValue: eIdStr },
+              },
+            },
+            limit: 1,
+          },
+        }));
 
-      const commentary =
-        scoreSlider?.statusCommentry?.stringValue ||
-        targetDoc.commentary?.stringValue ||
-        targetDoc.statusCommentry?.stringValue ||
-        "";
-
-      // Parse Last 6 Balls exactly as Startexch does
-      let last6balls = [];
-      if (commentary && commentary.includes("Last 6 balls:")) {
-        let l = commentary.substring(commentary.indexOf("Last 6 balls:") + 13);
-        l = l.replace(/\u2022/g, "•");
-        if (l.includes("|")) {
-          l = l.split("|")[1].trim();
-        }
-        last6balls = l.trim().split(/\s+/).filter(Boolean);
+        try {
+          const results = await Promise.all(
+            otherQueries.map((q) =>
+              axios.post(url, q, { timeout: 1200 }).catch(() => null),
+            ),
+          );
+          for (const res of results) {
+            if (res?.data?.[0]?.document?.fields) {
+              targetDoc = res.data[0].document.fields;
+              usedColl = coll;
+              break;
+            }
+          }
+        } catch (e) {}
+        if (targetDoc) break;
       }
+    }
 
-      let isTestMatch = false;
-      let teams = [];
+    if (!targetDoc) {
+      // If we have stale cached data, keep serving it to prevent UI freeze
+      if (cached?.data) {
+        return cached.data;
+      }
+      return null;
+    }
+    telemetry.recordUpstreamHit("Firestore (Score)", "live-score", 200, 80);
 
-      // Parse modern scoreItems schema
-      const rawScoreItems = scoreSlider?.scoreItems?.arrayValue?.values || [];
-      if (rawScoreItems.length > 0) {
-        teams = rawScoreItems.map((item, idx) => {
-          const tf = item.mapValue?.fields || {};
-          const teamName =
-            tf.teamName?.stringValue?.replace(/[{}]/g, "") ||
-            (idx === 0 ? team1Name : team2Name);
+    const isSoccer = usedColl === "soccerScore" || sId === "1";
+    const isTennis = usedColl === "tennisScore" || sId === "2";
 
-          const scoreData = tf.scoreData?.arrayValue?.values || [];
-          const stats = {};
-          let batsman = "";
-          let isBatting = false;
-          let isServing = false;
+    // Parse slider array (find score item)
+    const sliders =
+      targetDoc.slider?.arrayValue?.values ||
+      targetDoc.sliderData?.arrayValue?.values ||
+      [];
 
-          scoreData.forEach((sd) => {
-            const sdf = sd.mapValue?.fields || {};
-            const key = (
-              sdf.displayText?.stringValue ||
-              sdf.iconName?.stringValue ||
-              ""
-            ).toUpperCase();
-            const val = sdf.value?.stringValue || "";
-            if (key) stats[key] = val;
-            if (val === "bat") isBatting = true;
-            if (key === "BAT-BALL" && val === "bat") isBatting = true;
-            if (key === "SERVER" && val === "*") isServing = true;
-            if (key === "1ST INNINGS" || key === "FIRSTINGS") {
-              isTestMatch = true;
-            }
-            if (
-              key === "CURRENTBATSMAN" ||
-              val.includes("*") ||
-              (val.includes(",") && val.length > 3)
-            ) {
-              batsman = val;
-            }
-          });
+    let scoreSlider = null;
+    for (const s of sliders) {
+      const sf = s.mapValue?.fields || {};
+      if (sf.score?.mapValue?.fields?.scoreItems) {
+        scoreSlider = sf.score.mapValue.fields;
+        break;
+      }
+      if (sf.score?.mapValue?.fields) {
+        scoreSlider = sf.score.mapValue.fields;
+      }
+    }
 
-          if (isSoccer) {
-            return {
-              name: teamName,
-              score: stats["GOAL"] || stats["SCORE"] || "0",
-              htscore: stats["HTSCORE"] || stats["HT"] || "0",
-              corners: stats["CORNER"] || stats["CORNERS"] || stats["CRN"] || "0",
-              yellowCard: stats["YELLOW-CARD"] || stats["YELLOWCARD"] || stats["YEL"] || "0",
-              redCard: stats["RED-CARD"] || stats["REDCARD"] || stats["RED"] || "0",
-              goalInfo: stats["GOALINFO"] || "",
-              overs: stats["HTSCORE"] || stats["HT"] || "0",
-              rr: stats["CORNER"] || "0",
-              fours: stats["YELLOW-CARD"] || "0",
-              sixes: stats["RED-CARD"] || "0",
-              batsman: "",
-              isBatting: false,
-              isServing: false,
-            };
+    const teamInfo = scoreSlider?.teamInfo?.mapValue?.fields || {};
+    const team1Name =
+      teamInfo.team1Name?.stringValue || targetDoc.team1Name?.stringValue || "Team 1";
+    const team2Name =
+      teamInfo.team2Name?.stringValue || targetDoc.team2Name?.stringValue || "Team 2";
+
+    const commentary =
+      scoreSlider?.statusCommentry?.stringValue ||
+      targetDoc.commentary?.stringValue ||
+      targetDoc.statusCommentry?.stringValue ||
+      "";
+
+    // Parse Last 6 Balls exactly as Startexch does
+    let last6balls = [];
+    if (commentary && commentary.includes("Last 6 balls:")) {
+      let l = commentary.substring(commentary.indexOf("Last 6 balls:") + 13);
+      l = l.replace(/\u2022/g, "•");
+      if (l.includes("|")) {
+        l = l.split("|")[1].trim();
+      }
+      last6balls = l.trim().split(/\s+/).filter(Boolean);
+    }
+
+    let isTestMatch = false;
+    let teams = [];
+
+    // Parse modern scoreItems schema
+    const rawScoreItems = scoreSlider?.scoreItems?.arrayValue?.values || [];
+    if (rawScoreItems.length > 0) {
+      teams = rawScoreItems.map((item, idx) => {
+        const tf = item.mapValue?.fields || {};
+        const teamName =
+          tf.teamName?.stringValue?.replace(/[{}]/g, "") ||
+          (idx === 0 ? team1Name : team2Name);
+
+        const scoreData = tf.scoreData?.arrayValue?.values || [];
+        const stats = {};
+        let batsman = "";
+        let isBatting = false;
+        let isServing = false;
+
+        scoreData.forEach((sd) => {
+          const sdf = sd.mapValue?.fields || {};
+          const key = (
+            sdf.displayText?.stringValue ||
+            sdf.iconName?.stringValue ||
+            ""
+          ).toUpperCase();
+          const val = sdf.value?.stringValue || "";
+          if (key) stats[key] = val;
+          if (val === "bat") isBatting = true;
+          if (key === "BAT-BALL" && val === "bat") isBatting = true;
+          if (key === "SERVER" && val === "*") isServing = true;
+          if (key === "1ST INNINGS" || key === "FIRSTINGS") {
+            isTestMatch = true;
           }
-
-          if (isTennis) {
-            return {
-              name: teamName,
-              sets: stats["SETS"] || stats["SET"] || "0",
-              set1: stats["1"] || stats["SET1"] || stats["S1"] || "0",
-              set2: stats["2"] || stats["SET2"] || stats["S2"] || "0",
-              set3: stats["3"] || stats["SET3"] || stats["S3"] || "0",
-              set4: stats["4"] || stats["SET4"] || stats["S4"] || "",
-              set5: stats["5"] || stats["SET5"] || stats["S5"] || "",
-              pts: stats["PTS"] || stats["POINT"] || stats["POINTS"] || "0",
-              score: stats["SETS"] || "0",
-              overs: stats["1"] || stats["SET1"] || "0",
-              rr: stats["2"] || stats["SET2"] || "0",
-              fours: stats["3"] || stats["SET3"] || "0",
-              sixes: stats["PTS"] || "0",
-              batsman: "",
-              isBatting: false,
-              isServing,
-            };
+          if (
+            key === "CURRENTBATSMAN" ||
+            val.includes("*") ||
+            (val.includes(",") && val.length > 3)
+          ) {
+            batsman = val;
           }
+        });
 
-          // Default Cricket
+        if (isSoccer) {
           return {
             name: teamName,
-            score: stats["SCORE"] || "-",
-            overs: stats["OVS"] || stats["OVERS"] || "-",
-            rr: stats["RR"] || stats["RUN RATE"] || stats["RUNRATE"] || "-",
-            fours: stats["4S"] || stats["FOURS"] || stats["FOUR"] || "-",
-            sixes: stats["6S"] || stats["SIXES"] || stats["SIX"] || "-",
-            wides: stats["WIDES"] || stats["WIDE"] || "-",
-            firstIngs: stats["1ST INNINGS"] || stats["FIRSTINGS"] || "",
-            secondIngs: stats["2ND INNINGS"] || stats["SECONDINGS"] || "",
-            batsman,
-            isBatting,
-            isServing: false,
-          };
-        });
-      }
-
-      // Fallback if old doc.teams schema
-      if (teams.length === 0 && targetDoc.teams?.arrayValue?.values) {
-        teams = targetDoc.teams.arrayValue.values.map((t) => {
-          const tf = t.mapValue?.fields || {};
-          return {
-            name: tf.name?.stringValue || "Team",
-            score: tf.score?.stringValue || "-",
-            overs: tf.overs?.stringValue || "-",
-            rr: tf.runrate?.stringValue || "-",
-            fours: tf.fours?.stringValue || "-",
-            sixes: tf.sixes?.stringValue || "-",
-            goal: tf.goal?.stringValue || "0",
-            htscore: tf.htscore?.stringValue || "0",
-            corners: tf.corners?.stringValue || "0",
-            yellowCard: tf.yellowCard?.stringValue || "0",
-            redCard: tf.redCard?.stringValue || "0",
-            sets: tf.sets?.stringValue || "0",
-            set1: tf.set1?.stringValue || "0",
-            set2: tf.set2?.stringValue || "0",
-            set3: tf.set3?.stringValue || "0",
-            pts: tf.pts?.stringValue || "0",
+            score: stats["GOAL"] || stats["SCORE"] || "0",
+            htscore: stats["HTSCORE"] || stats["HT"] || "0",
+            corners: stats["CORNER"] || stats["CORNERS"] || stats["CRN"] || "0",
+            yellowCard: stats["YELLOW-CARD"] || stats["YELLOWCARD"] || stats["YEL"] || "0",
+            redCard: stats["RED-CARD"] || stats["REDCARD"] || stats["RED"] || "0",
+            goalInfo: stats["GOALINFO"] || "",
+            overs: stats["HTSCORE"] || stats["HT"] || "0",
+            rr: stats["CORNER"] || "0",
+            fours: stats["YELLOW-CARD"] || "0",
+            sixes: stats["RED-CARD"] || "0",
             batsman: "",
             isBatting: false,
             isServing: false,
           };
-        });
-      }
+        }
 
-      const format = isSoccer ? "soccer" : isTennis ? "tennis" : isTestMatch ? "test" : "t20";
+        if (isTennis) {
+          return {
+            name: teamName,
+            sets: stats["SETS"] || stats["SET"] || "0",
+            set1: stats["1"] || stats["SET1"] || stats["S1"] || "0",
+            set2: stats["2"] || stats["SET2"] || stats["S2"] || "0",
+            set3: stats["3"] || stats["SET3"] || stats["S3"] || "0",
+            set4: stats["4"] || stats["SET4"] || stats["S4"] || "",
+            set5: stats["5"] || stats["SET5"] || stats["S5"] || "",
+            pts: stats["PTS"] || stats["POINT"] || stats["POINTS"] || "0",
+            score: stats["SETS"] || "0",
+            overs: stats["1"] || stats["SET1"] || "0",
+            rr: stats["2"] || stats["SET2"] || "0",
+            fours: stats["3"] || stats["SET3"] || "0",
+            sixes: stats["PTS"] || "0",
+            batsman: "",
+            isBatting: false,
+            isServing,
+          };
+        }
 
-      const result = {
-        eventId: eIdStr,
-        format,
-        isTestMatch,
-        statusCommentry: commentary,
-        last6balls,
-        team1Name,
-        team2Name,
-        teams,
-      };
-
-      if (scoreCache.size >= 300 && !scoreCache.has(cacheKey)) {
-        const oldest = scoreCache.keys().next().value;
-        if (oldest) scoreCache.delete(oldest);
-      }
-      scoreCache.set(cacheKey, { timestamp: Date.now(), data: result });
-      return result;
-    } catch (err) {
-      if (cached?.data) return cached.data;
-      return null;
+        // Default Cricket
+        return {
+          name: teamName,
+          score: stats["SCORE"] || "-",
+          overs: stats["OVS"] || stats["OVERS"] || "-",
+          rr: stats["RR"] || stats["RUN RATE"] || stats["RUNRATE"] || "-",
+          fours: stats["4S"] || stats["FOURS"] || stats["FOUR"] || "-",
+          sixes: stats["6S"] || stats["SIXES"] || stats["SIX"] || "-",
+          wides: stats["WIDES"] || stats["WIDE"] || "-",
+          firstIngs: stats["1ST INNINGS"] || stats["FIRSTINGS"] || "",
+          secondIngs: stats["2ND INNINGS"] || stats["SECONDINGS"] || "",
+          batsman,
+          isBatting,
+          isServing: false,
+        };
+      });
     }
-  })();
 
-  inFlightScoreRequests.set(cacheKey, scoreTask);
-  try {
-    return await scoreTask;
-  } finally {
-    inFlightScoreRequests.delete(cacheKey);
+    // Fallback if old doc.teams schema
+    if (teams.length === 0 && targetDoc.teams?.arrayValue?.values) {
+      teams = targetDoc.teams.arrayValue.values.map((t) => {
+        const tf = t.mapValue?.fields || {};
+        return {
+          name: tf.name?.stringValue || "Team",
+          score: tf.score?.stringValue || "-",
+          overs: tf.overs?.stringValue || "-",
+          rr: tf.runrate?.stringValue || "-",
+          fours: tf.fours?.stringValue || "-",
+          sixes: tf.sixes?.stringValue || "-",
+          goal: tf.goal?.stringValue || "0",
+          htscore: tf.htscore?.stringValue || "0",
+          corners: tf.corners?.stringValue || "0",
+          yellowCard: tf.yellowCard?.stringValue || "0",
+          redCard: tf.redCard?.stringValue || "0",
+          sets: tf.sets?.stringValue || "0",
+          set1: tf.set1?.stringValue || "0",
+          set2: tf.set2?.stringValue || "0",
+          set3: tf.set3?.stringValue || "0",
+          pts: tf.pts?.stringValue || "0",
+          batsman: "",
+          isBatting: false,
+          isServing: false,
+        };
+      });
+    }
+
+    const format = isSoccer ? "soccer" : isTennis ? "tennis" : isTestMatch ? "test" : "t20";
+
+    const result = {
+      eventId: eIdStr,
+      format,
+      isTestMatch,
+      statusCommentry: commentary,
+      last6balls,
+      team1Name,
+      team2Name,
+      teams,
+    };
+
+    scoreCache.set(cacheKey, { timestamp: Date.now(), data: result });
+    return result;
+  } catch (err) {
+    if (cached?.data) return cached.data;
+    return null;
   }
 }
 
@@ -458,13 +431,10 @@ export async function queryFirestoreForEvent(eventId, sportId = "4") {
           },
         },
       };
-      const res = await axios.post(url, query, { httpsAgent: firestoreHttpsAgent, timeout: 1500 });
+      const res = await axios.post(url, query, { timeout: 3500 });
       let docs = res.data || [];
-      if (
-        collectionId === "Betfair" &&
-        (!Array.isArray(docs) || docs.length === 0 || !docs.some(d => d.document))
-      ) {
-        // Fallback without isClosed filter only on Betfair so empty Sportsbook/Bookmakers never stall live-rates
+      if (!Array.isArray(docs) || docs.length === 0 || !docs.some(d => d.document)) {
+        // Fallback without isClosed filter if a collection doesn't have isClosed indexed
         const fallbackQuery = {
           structuredQuery: {
             from: [{ collectionId }],
@@ -477,7 +447,7 @@ export async function queryFirestoreForEvent(eventId, sportId = "4") {
             },
           },
         };
-        const fbRes = await axios.post(url, fallbackQuery, { httpsAgent: firestoreHttpsAgent, timeout: 1500 });
+        const fbRes = await axios.post(url, fallbackQuery, { timeout: 3500 });
         docs = fbRes.data || [];
       }
       return docs;
@@ -754,12 +724,11 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
     };
   }
 
-  const sIdStr = String(sportId || "4");
-  const cacheKey = `${eIdStr}_${sIdStr}`;
+  const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
 
-  // Return fresh cache if within 40ms (ultra-low latency while coalescing concurrent traffic)
-  if (cached && Date.now() - cached.timestamp < 40) {
+  // Return fresh cache if within 100ms (Guarantees sub-0.10s instant live rate freshness)
+  if (cached && Date.now() - cached.timestamp < 100) {
     return cached.data;
   }
 
@@ -771,30 +740,24 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
   const fetchPromise = (async () => {
     try {
       // 1. First priority: Direct Firestore query to Nice444's real Firebase project
-      const firestoreData = await queryFirestoreForEvent(eIdStr, sIdStr);
+      const firestoreData = await queryFirestoreForEvent(eIdStr, sportId);
       if (
         (firestoreData.matchOddsList && firestoreData.matchOddsList.length > 0) ||
         (firestoreData.bookmakerList && firestoreData.bookmakerList.length > 0) ||
         (firestoreData.fancy && firestoreData.fancy.length > 0)
       ) {
-        if (liveRatesCache.size >= 300 && !liveRatesCache.has(cacheKey)) {
-          const oldest = liveRatesCache.keys().next().value;
-          if (oldest) liveRatesCache.delete(oldest);
-        }
         liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: firestoreData });
         return firestoreData;
       }
 
-      // 2. Fallback to upstream getMarketsEventList (deduplicated 1000ms so empty Firestore never floods providers)
-      const res = await telemetry.deduplicateOrFetch(
-        `sports_rates_fb_${cacheKey}`,
-        1000,
-        () =>
-          proxyRequest("/api/exchange/markets/getMarketsEventList", {
-            eventId: eIdStr,
-            sportId: sIdStr,
-            key: "2",
-          }),
+      // 2. Fallback to upstream getMarketsEventList if Firestore collection has delay
+      const res = await proxyRequest(
+        "/api/exchange/markets/getMarketsEventList",
+        {
+          eventId: eIdStr,
+          sportId: String(sportId || "4"),
+          key: "2",
+        },
       );
 
       const data = res.data?.data?.data || res.data?.data || {};
@@ -918,10 +881,6 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
         sportsbook: sportsbookList,
       };
 
-      if (liveRatesCache.size >= 300 && !liveRatesCache.has(cacheKey)) {
-        const oldest = liveRatesCache.keys().next().value;
-        if (oldest) liveRatesCache.delete(oldest);
-      }
       liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: formatted });
       return formatted;
     } catch (err) {
