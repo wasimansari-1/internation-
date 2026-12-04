@@ -525,7 +525,7 @@ export const proxyRequest = async (endpoint, payload = {}, method = "POST") => {
           data,
           headers,
           httpsAgent,
-          timeout: 5500,
+          timeout: 3000,
         });
 
         if (response.status >= 200 && response.status < 400 && response.data) {

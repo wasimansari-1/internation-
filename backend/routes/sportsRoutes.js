@@ -255,55 +255,81 @@ function mergeLiveOddsIntoMarkets(rawMarkets = [], liveRatesMarkets = [], isFanc
   });
 }
 
-async function fetchCachedEventMarketsStructure(eventId, sportId) {
+async function fetchCachedEventMarketsStructure(eventId, sportId, structureTtlMs = 30000) {
   const cacheKey = `${eventId}_${sportId}`;
   const cached = eventMarketsCache.get(cacheKey);
   const ageMs = cached ? Date.now() - cached.timestamp : Infinity;
 
-  // Fresh Tree cache (500ms): serves all concurrent users from RAM while keeping odds real-time!
-  if (cached && ageMs < 500) {
+  // Fresh Tree cache (30s for Firestore-backed matches): 0ms return, zero upstream wait!
+  if (cached && ageMs < structureTtlMs) {
     return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
   }
 
-  if (inFlightEventMarkets.has(cacheKey)) {
-    return inFlightEventMarkets.get(cacheKey);
-  }
-
-  const task = (async () => {
-    try {
-      const result = await proxyRequest("/api/exchange/markets/getMarketsEventList", {
-        eventId: String(eventId),
-        sportId: String(sportId),
-        key: "2",
-      });
-      if (result && result.success && result.data?.data) {
-        const entry = {
-          rawData: result.data.data,
-          meta: result.data.meta || { message: "Market List", status_code: 200, status: true },
-          timestamp: Date.now(),
-        };
-        if (eventMarketsCache.size > 300) {
-          const oldestKey = eventMarketsCache.keys().next().value;
-          eventMarketsCache.delete(oldestKey);
-        }
-        eventMarketsCache.set(cacheKey, entry);
-        return { rawData: entry.rawData, meta: entry.meta, fromCache: false };
-      }
-    } catch (_) {}
-
-    // Fallback to last known good data (up to 5 min) ONLY if upstream failed
-    if (cached && ageMs < 5 * 60 * 1000) {
-      return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+  const startRefresh = () => {
+    if (inFlightEventMarkets.has(cacheKey)) {
+      return inFlightEventMarkets.get(cacheKey);
     }
-    return null;
-  })();
+    const task = (async () => {
+      try {
+        const result = await proxyRequest("/api/exchange/markets/getMarketsEventList", {
+          eventId: String(eventId),
+          sportId: String(sportId),
+          key: "2",
+        });
+        if (result && result.success && result.data?.data) {
+          const entry = {
+            rawData: result.data.data,
+            meta: result.data.meta || { message: "Market List", status_code: 200, status: true },
+            timestamp: Date.now(),
+          };
+          if (eventMarketsCache.size > 300) {
+            const oldestKey = eventMarketsCache.keys().next().value;
+            eventMarketsCache.delete(oldestKey);
+          }
+          eventMarketsCache.set(cacheKey, entry);
+          return { rawData: entry.rawData, meta: entry.meta, fromCache: false };
+        }
+      } catch (_) {}
 
-  inFlightEventMarkets.set(cacheKey, task);
-  try {
-    return await task;
-  } finally {
-    inFlightEventMarkets.delete(cacheKey);
+      if (cached && ageMs < 10 * 60 * 1000) {
+        return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+      }
+      return null;
+    })();
+    inFlightEventMarkets.set(cacheKey, task);
+    task.finally(() => inFlightEventMarkets.delete(cacheKey)).catch(() => {});
+    return task;
+  };
+
+  // Stale-While-Revalidate (up to 10 min): return cached structure in 0ms while 1 trunk refreshes in background!
+  if (cached && ageMs < 10 * 60 * 1000) {
+    startRefresh().catch(() => {});
+    return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
   }
+
+  return startRefresh();
+}
+
+async function resolveStructureAndLiveRates(eventId, sportId) {
+  const cachedStruct = eventMarketsCache.get(`${eventId}_${sportId}`);
+  if (cachedStruct && Date.now() - cachedStruct.timestamp < 10 * 60 * 1000) {
+    // Structure is already in RAM: fetch ONLY Firestore liveRates (~250-350ms), zero upstream provider wait!
+    const liveRates = await getLiveRatesForEvent(eventId, sportId).catch(() => null);
+    const hasFs = Boolean(
+      liveRates &&
+        ((liveRates.matchOddsList && liveRates.matchOddsList.length > 0) ||
+          (liveRates.bookmakerList && liveRates.bookmakerList.length > 0) ||
+          (liveRates.fancy && liveRates.fancy.length > 0)),
+    );
+    const marketStruct = await fetchCachedEventMarketsStructure(eventId, sportId, hasFs ? 30000 : 1000);
+    return { marketStruct, liveRates };
+  }
+
+  const [marketStruct, liveRates] = await Promise.all([
+    fetchCachedEventMarketsStructure(eventId, sportId, 30000),
+    getLiveRatesForEvent(eventId, sportId).catch(() => null),
+  ]);
+  return { marketStruct, liveRates };
 }
 
 async function getEventMarketsHandler(req, res) {
@@ -323,10 +349,7 @@ async function getEventMarketsHandler(req, res) {
     });
   }
 
-  const [marketStruct, liveRates] = await Promise.all([
-    fetchCachedEventMarketsStructure(eventId, sportId),
-    getLiveRatesForEvent(eventId, sportId).catch(() => null),
-  ]);
+  const { marketStruct, liveRates } = await resolveStructureAndLiveRates(eventId, sportId);
 
   if (!marketStruct && !liveRates) {
     return res.status(500).json({
@@ -407,9 +430,8 @@ async function getEventStateHandler(req, res) {
     });
   }
 
-  const [marketStruct, liveRates, score] = await Promise.all([
-    fetchCachedEventMarketsStructure(eventId, sportId),
-    getLiveRatesForEvent(eventId, sportId).catch(() => null),
+  const [{ marketStruct, liveRates }, score] = await Promise.all([
+    resolveStructureAndLiveRates(eventId, sportId),
     getLiveScoreData(eventId, sportId).catch(() => null),
   ]);
 

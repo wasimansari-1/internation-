@@ -75,7 +75,7 @@ export async function getLiveScoreData(eventId, sportId = "4") {
           break;
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // Fallback: search other collections if not found in primary
     if (!targetDoc) {
@@ -108,7 +108,7 @@ export async function getLiveScoreData(eventId, sportId = "4") {
               break;
             }
           }
-        } catch (e) {}
+        } catch (e) { }
         if (targetDoc) break;
       }
     }
@@ -407,43 +407,43 @@ export async function queryFirestoreForEvent(eventId, sportId = "4") {
     try {
       const query = skipIsClosed
         ? {
-            structuredQuery: {
-              from: [{ collectionId }],
-              where: {
-                fieldFilter: {
-                  field: { fieldPath: "exEventId" },
-                  op: "EQUAL",
-                  value: { stringValue: eIdStr },
-                },
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: "exEventId" },
+                op: "EQUAL",
+                value: { stringValue: eIdStr },
               },
             },
-          }
+          },
+        }
         : {
-            structuredQuery: {
-              from: [{ collectionId }],
-              where: {
-                compositeFilter: {
-                  op: "AND",
-                  filters: [
-                    {
-                      fieldFilter: {
-                        field: { fieldPath: "exEventId" },
-                        op: "EQUAL",
-                        value: { stringValue: eIdStr },
-                      },
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: {
+              compositeFilter: {
+                op: "AND",
+                filters: [
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: "exEventId" },
+                      op: "EQUAL",
+                      value: { stringValue: eIdStr },
                     },
-                    {
-                      fieldFilter: {
-                        field: { fieldPath: "isClosed" },
-                        op: "EQUAL",
-                        value: { integerValue: "0" },
-                      },
+                  },
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: "isClosed" },
+                      op: "EQUAL",
+                      value: { integerValue: "0" },
                     },
-                  ],
-                },
+                  },
+                ],
               },
             },
-          };
+          },
+        };
       const res = await axios.post(url, query, { timeout: 2200 });
       const docs = res.data || [];
       return Array.isArray(docs) ? docs : [];
@@ -736,184 +736,184 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
 
-  // Return fresh cache if within 400ms (Sub-second live rates without hammering Firestore 10x/sec)
-  if (cached && Date.now() - cached.timestamp < 400) {
-    return cached.data;
-  }
-
-  // Deduplicate concurrent in-flight requests (Single-Flight Pattern)
-  if (inFlightRatesRequests.has(cacheKey)) {
-    if (cached && Date.now() - cached.timestamp < 5000) {
+    // Return fresh cache if within 200ms (Ultra-fast real-time live rates without hammering Firestore)
+    if (cached && Date.now() - cached.timestamp < 200) {
       return cached.data;
     }
-    return inFlightRatesRequests.get(cacheKey);
-  }
 
-  const fetchPromise = (async () => {
-    try {
-      // 1. First priority: Direct Firestore query to Nice444's real Firebase project
-      const firestoreData = await queryFirestoreForEvent(eIdStr, sportId);
-      if (
-        (firestoreData.matchOddsList && firestoreData.matchOddsList.length > 0) ||
-        (firestoreData.bookmakerList && firestoreData.bookmakerList.length > 0) ||
-        (firestoreData.fancy && firestoreData.fancy.length > 0)
-      ) {
-        liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: firestoreData });
-        return firestoreData;
-      }
-
-      // 2. Fallback to upstream getMarketsEventList if Firestore collection has delay
-      const res = await proxyRequest(
-        "/api/exchange/markets/getMarketsEventList",
-        {
-          eventId: eIdStr,
-          sportId: String(sportId || "4"),
-          key: "2",
-        },
-      );
-
-      const data = res.data?.data?.data || res.data?.data || {};
-
-      const parseRunners = (runners, names) => {
-        return (runners || []).map((r) => {
-          const b0 = r.price?.back?.[0] || {};
-          const l0 = r.price?.lay?.[0] || {};
-          const isSusp =
-            r.status === "SUSPENDED" ||
-            r.status === "SUSPEND" ||
-            r.status === "CLOSED";
-          const selId = String(r.selectionId);
-          return {
-            selectionId: selId,
-            name: names?.[selId] || `Runner ${selId}`,
-            status: r.status || "ONLINE",
-            isSuspended: isSusp,
-            back: {
-              price: b0.price ?? null,
-              size: formatDisplaySize(b0.size),
-              rawSize: b0.size || 0,
-            },
-            lay: {
-              price: l0.price ?? null,
-              size: formatDisplaySize(l0.size),
-              rawSize: l0.size || 0,
-            },
-          };
-        });
-      };
-
-      const pickNews = (m) =>
-        String(m?.news ?? m?.remark ?? m?.message ?? m?.oddsData?.news ?? "").trim();
-
-      const matchOddsList = (data.matchOddsData || [])
-        .map((mo) => ({
-          marketId: String(mo.marketId || mo.exMarketId || ""),
-          marketName: mo.marketName || "Match Odds",
-          news: pickNews(mo),
-          sequence: Number(mo.sequence || mo.priority || 0),
-          min: mo.min ?? mo.minBet ?? mo.minStake ?? null,
-          max: mo.max ?? mo.maxBet ?? mo.maxStake ?? null,
-          totalMatched: mo.oddsData?.totalMatched || "0",
-          status: mo.oddsData?.status || "OPEN",
-          runners: parseRunners(mo.oddsData?.runners, mo.runnersData),
-        }))
-        .sort((a, b) => a.sequence - b.sequence);
-
-      const bookmakerList = (data.bookmakersData || [])
-        .map((bm) => ({
-          marketId: String(bm.marketId || bm.exMarketId || ""),
-          marketName: bm.marketName || "Bookmaker Bhav",
-          news: pickNews(bm),
-          sequence: Number(bm.sequence || bm.priority || 0),
-          min: bm.min ?? bm.minBet ?? bm.minStake ?? null,
-          max: bm.max ?? bm.maxBet ?? bm.maxStake ?? null,
-          totalMatched: bm.oddsData?.totalMatched || "0",
-          status: bm.oddsData?.status || "OPEN",
-          runners: parseRunners(bm.oddsData?.runners, bm.runnersData),
-        }))
-        .sort((a, b) => a.sequence - b.sequence);
-
-      const fancy = (data.fancyData || [])
-        .map((f) => {
-          const odds = f.oddsData || {};
-          const r0 = odds.runners?.[0] || {};
-          const b0 = r0.price?.back?.[0] || {};
-          const l0 = r0.price?.lay?.[0] || {};
-          const isSusp =
-            r0.status === "SUSPENDED" ||
-            r0.status === "SUSPEND" ||
-            odds.status === "SUSPENDED" ||
-            odds.status === "SUSPEND";
-
-          return {
-            marketId: String(f.exMarketId || f.marketId || ""),
-            marketName: f.marketName || f.sessionName || "Fancy Market",
-            news: pickNews(f),
-            sequence: Number(f.sequence || f.priority || 0),
-            status: odds.status || (isSusp ? "SUSPENDED" : "ONLINE"),
-            isSuspended: isSusp,
-            min: f.min ?? f.minBet ?? f.minStake ?? null,
-            max: f.max ?? f.maxBet ?? f.maxStake ?? null,
-            no: {
-              price: l0.price ?? null,
-              size: formatDisplaySize(l0.size || 100),
-              rawSize: l0.size || 100,
-            },
-            yes: {
-              price: b0.price ?? null,
-              size: formatDisplaySize(b0.size || 100),
-              rawSize: b0.size || 100,
-            },
-          };
-        })
-        .sort((a, b) => a.sequence - b.sequence);
-
-      const sportsbookList = (data.sportsbookData || []).map((sb) => ({
-        ...sb,
-        news: pickNews(sb),
-      }));
-
-      const newsSet = new Set();
-      for (const arr of [matchOddsList, bookmakerList, fancy, sportsbookList, data.binaryData, data.lotteryData]) {
-        if (!Array.isArray(arr)) continue;
-        for (const item of arr) {
-          const t = String(item?.news ?? item?.remark ?? item?.message ?? "").trim();
-          if (t) newsSet.add(t);
-        }
-      }
-
-      const formatted = {
-        eventId: eIdStr,
-        news: Array.from(newsSet).join("   ★   "),
-        matchOdds: matchOddsList[0] || null,
-        matchOddsList,
-        bookmaker: bookmakerList[0] || null,
-        bookmakerList,
-        fancy,
-        sportsbook: sportsbookList,
-      };
-
-      liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: formatted });
-      return formatted;
-    } catch (err) {
-      if (cached?.data) {
+    // Deduplicate concurrent in-flight requests (Single-Flight Pattern)
+    if (inFlightRatesRequests.has(cacheKey)) {
+      if (cached && Date.now() - cached.timestamp < 5000) {
         return cached.data;
       }
-      return {
-        eventId: eIdStr,
-        news: "",
-        matchOdds: null,
-        matchOddsList: [],
-        bookmaker: null,
-        bookmakerList: [],
-        fancy: [],
-        sportsbook: [],
-      };
-    } finally {
-      inFlightRatesRequests.delete(cacheKey);
+      return inFlightRatesRequests.get(cacheKey);
     }
-  })();
 
-  inFlightRatesRequests.set(cacheKey, fetchPromise);
-  return fetchPromise;
-}
+    const fetchPromise = (async () => {
+      try {
+        // 1. First priority: Direct Firestore query to Nice444's real Firebase project
+        const firestoreData = await queryFirestoreForEvent(eIdStr, sportId);
+        if (
+          (firestoreData.matchOddsList && firestoreData.matchOddsList.length > 0) ||
+          (firestoreData.bookmakerList && firestoreData.bookmakerList.length > 0) ||
+          (firestoreData.fancy && firestoreData.fancy.length > 0)
+        ) {
+          liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: firestoreData });
+          return firestoreData;
+        }
+
+        // 2. Fallback to upstream getMarketsEventList if Firestore collection has delay
+        const res = await proxyRequest(
+          "/api/exchange/markets/getMarketsEventList",
+          {
+            eventId: eIdStr,
+            sportId: String(sportId || "4"),
+            key: "2",
+          },
+        );
+
+        const data = res.data?.data?.data || res.data?.data || {};
+
+        const parseRunners = (runners, names) => {
+          return (runners || []).map((r) => {
+            const b0 = r.price?.back?.[0] || {};
+            const l0 = r.price?.lay?.[0] || {};
+            const isSusp =
+              r.status === "SUSPENDED" ||
+              r.status === "SUSPEND" ||
+              r.status === "CLOSED";
+            const selId = String(r.selectionId);
+            return {
+              selectionId: selId,
+              name: names?.[selId] || `Runner ${selId}`,
+              status: r.status || "ONLINE",
+              isSuspended: isSusp,
+              back: {
+                price: b0.price ?? null,
+                size: formatDisplaySize(b0.size),
+                rawSize: b0.size || 0,
+              },
+              lay: {
+                price: l0.price ?? null,
+                size: formatDisplaySize(l0.size),
+                rawSize: l0.size || 0,
+              },
+            };
+          });
+        };
+
+        const pickNews = (m) =>
+          String(m?.news ?? m?.remark ?? m?.message ?? m?.oddsData?.news ?? "").trim();
+
+        const matchOddsList = (data.matchOddsData || [])
+          .map((mo) => ({
+            marketId: String(mo.marketId || mo.exMarketId || ""),
+            marketName: mo.marketName || "Match Odds",
+            news: pickNews(mo),
+            sequence: Number(mo.sequence || mo.priority || 0),
+            min: mo.min ?? mo.minBet ?? mo.minStake ?? null,
+            max: mo.max ?? mo.maxBet ?? mo.maxStake ?? null,
+            totalMatched: mo.oddsData?.totalMatched || "0",
+            status: mo.oddsData?.status || "OPEN",
+            runners: parseRunners(mo.oddsData?.runners, mo.runnersData),
+          }))
+          .sort((a, b) => a.sequence - b.sequence);
+
+        const bookmakerList = (data.bookmakersData || [])
+          .map((bm) => ({
+            marketId: String(bm.marketId || bm.exMarketId || ""),
+            marketName: bm.marketName || "Bookmaker Bhav",
+            news: pickNews(bm),
+            sequence: Number(bm.sequence || bm.priority || 0),
+            min: bm.min ?? bm.minBet ?? bm.minStake ?? null,
+            max: bm.max ?? bm.maxBet ?? bm.maxStake ?? null,
+            totalMatched: bm.oddsData?.totalMatched || "0",
+            status: bm.oddsData?.status || "OPEN",
+            runners: parseRunners(bm.oddsData?.runners, bm.runnersData),
+          }))
+          .sort((a, b) => a.sequence - b.sequence);
+
+        const fancy = (data.fancyData || [])
+          .map((f) => {
+            const odds = f.oddsData || {};
+            const r0 = odds.runners?.[0] || {};
+            const b0 = r0.price?.back?.[0] || {};
+            const l0 = r0.price?.lay?.[0] || {};
+            const isSusp =
+              r0.status === "SUSPENDED" ||
+              r0.status === "SUSPEND" ||
+              odds.status === "SUSPENDED" ||
+              odds.status === "SUSPEND";
+
+            return {
+              marketId: String(f.exMarketId || f.marketId || ""),
+              marketName: f.marketName || f.sessionName || "Fancy Market",
+              news: pickNews(f),
+              sequence: Number(f.sequence || f.priority || 0),
+              status: odds.status || (isSusp ? "SUSPENDED" : "ONLINE"),
+              isSuspended: isSusp,
+              min: f.min ?? f.minBet ?? f.minStake ?? null,
+              max: f.max ?? f.maxBet ?? f.maxStake ?? null,
+              no: {
+                price: l0.price ?? null,
+                size: formatDisplaySize(l0.size || 100),
+                rawSize: l0.size || 100,
+              },
+              yes: {
+                price: b0.price ?? null,
+                size: formatDisplaySize(b0.size || 100),
+                rawSize: b0.size || 100,
+              },
+            };
+          })
+          .sort((a, b) => a.sequence - b.sequence);
+
+        const sportsbookList = (data.sportsbookData || []).map((sb) => ({
+          ...sb,
+          news: pickNews(sb),
+        }));
+
+        const newsSet = new Set();
+        for (const arr of [matchOddsList, bookmakerList, fancy, sportsbookList, data.binaryData, data.lotteryData]) {
+          if (!Array.isArray(arr)) continue;
+          for (const item of arr) {
+            const t = String(item?.news ?? item?.remark ?? item?.message ?? "").trim();
+            if (t) newsSet.add(t);
+          }
+        }
+
+        const formatted = {
+          eventId: eIdStr,
+          news: Array.from(newsSet).join("   ★   "),
+          matchOdds: matchOddsList[0] || null,
+          matchOddsList,
+          bookmaker: bookmakerList[0] || null,
+          bookmakerList,
+          fancy,
+          sportsbook: sportsbookList,
+        };
+
+        liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: formatted });
+        return formatted;
+      } catch (err) {
+        if (cached?.data) {
+          return cached.data;
+        }
+        return {
+          eventId: eIdStr,
+          news: "",
+          matchOdds: null,
+          matchOddsList: [],
+          bookmaker: null,
+          bookmakerList: [],
+          fancy: [],
+          sportsbook: [],
+        };
+      } finally {
+        inFlightRatesRequests.delete(cacheKey);
+      }
+    })();
+
+    inFlightRatesRequests.set(cacheKey, fetchPromise);
+    return fetchPromise;
+  }
