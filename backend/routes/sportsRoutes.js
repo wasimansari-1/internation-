@@ -78,7 +78,7 @@ router.get("/list", handleSportsCatalog);
 let cachedAllEvents = [];
 
 async function handleEvents(req, res) {
-  const result = await telemetry.deduplicateOrFetch("sports_all_events", 2500, async () => {
+  const result = await telemetry.deduplicateOrFetch("sports_all_events", 15000, async () => {
     return proxyRequest("/api/exchange/market/matchodds/allEventsList");
   });
 
@@ -171,6 +171,143 @@ function collectTickerNews(...marketArrays) {
   return Array.from(seen).join("   ★   ");
 }
 
+const eventMarketsCache = new Map(); // `${eventId}_${sportId}` -> { rawData, meta, timestamp }
+const inFlightEventMarkets = new Map();
+
+function mergeLiveOddsIntoMarkets(rawMarkets = [], liveRatesMarkets = [], isFancy = false) {
+  if (!Array.isArray(rawMarkets) || rawMarkets.length === 0) return [];
+  if (!Array.isArray(liveRatesMarkets) || liveRatesMarkets.length === 0) return rawMarkets;
+
+  const byId = new Map();
+  const byName = new Map();
+  for (const lm of liveRatesMarkets) {
+    if (lm?.marketId) byId.set(String(lm.marketId), lm);
+    if (lm?.marketName) byName.set(String(lm.marketName).toLowerCase(), lm);
+  }
+
+  return rawMarkets.map((m) => {
+    const id = String(m?.exMarketId || m?.marketId || "");
+    const nameKey = String(m?.marketName || m?.sessionName || "").toLowerCase();
+    const lm = byId.get(id) || byName.get(nameKey);
+    if (!lm) return m;
+
+    const existingOdds = m.oddsData || {};
+    if (isFancy) {
+      const existingR0 = existingOdds.runners?.[0] || {};
+      const yesPrice = lm.yes?.price;
+      const noPrice = lm.no?.price;
+      const hasLivePrices = (yesPrice !== null && yesPrice !== undefined) || (noPrice !== null && noPrice !== undefined);
+      if (!hasLivePrices && !lm.status) return m;
+      return {
+        ...m,
+        oddsData: {
+          ...existingOdds,
+          status: lm.status || existingOdds.status,
+          runners: [
+            {
+              ...existingR0,
+              status: lm.status || existingR0.status,
+              price: {
+                ...(existingR0.price || {}),
+                back: yesPrice !== null && yesPrice !== undefined
+                  ? [{ price: yesPrice, size: lm.yes?.rawSize || 100 }]
+                  : existingR0.price?.back || [],
+                lay: noPrice !== null && noPrice !== undefined
+                  ? [{ price: noPrice, size: lm.no?.rawSize || 100 }]
+                  : existingR0.price?.lay || [],
+              },
+            },
+          ],
+        },
+      };
+    }
+
+    if (!Array.isArray(lm.runners) || lm.runners.length === 0) return m;
+    const liveRunnerById = new Map(lm.runners.map((lr) => [String(lr.selectionId), lr]));
+    const existingRunners = Array.isArray(existingOdds.runners) ? existingOdds.runners : [];
+    const mergedRunners = existingRunners.map((r) => {
+      const lr = liveRunnerById.get(String(r.selectionId));
+      if (!lr) return r;
+      const prevBack = Array.isArray(r.price?.back) ? [...r.price.back] : [];
+      const prevLay = Array.isArray(r.price?.lay) ? [...r.price.lay] : [];
+      if (lr.back?.price !== null && lr.back?.price !== undefined) {
+        prevBack[0] = { price: lr.back.price, size: lr.back.rawSize || prevBack[0]?.size || 0 };
+      }
+      if (lr.lay?.price !== null && lr.lay?.price !== undefined) {
+        prevLay[0] = { price: lr.lay.price, size: lr.lay.rawSize || prevLay[0]?.size || 0 };
+      }
+      return {
+        ...r,
+        status: lr.status || r.status,
+        price: { ...(r.price || {}), back: prevBack, lay: prevLay },
+      };
+    });
+
+    return {
+      ...m,
+      oddsData: {
+        ...existingOdds,
+        status: lm.status || existingOdds.status,
+        totalMatched: lm.totalMatched || existingOdds.totalMatched,
+        runners: mergedRunners,
+      },
+    };
+  });
+}
+
+async function fetchCachedEventMarketsStructure(eventId, sportId) {
+  const cacheKey = `${eventId}_${sportId}`;
+  const cached = eventMarketsCache.get(cacheKey);
+  const ageMs = cached ? Date.now() - cached.timestamp : Infinity;
+
+  // Fresh Tree cache (15s): serve all clients in 0ms; live odds come from Firestore every 400ms
+  if (cached && ageMs < 15000) {
+    return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+  }
+
+  const startRefresh = () => {
+    if (inFlightEventMarkets.has(cacheKey)) {
+      return inFlightEventMarkets.get(cacheKey);
+    }
+    const task = (async () => {
+      try {
+        const result = await proxyRequest("/api/exchange/markets/getMarketsEventList", {
+          eventId: String(eventId),
+          sportId: String(sportId),
+          key: "2",
+        });
+        if (result && result.success && result.data?.data) {
+          const entry = {
+            rawData: result.data.data,
+            meta: result.data.meta || { message: "Market List", status_code: 200, status: true },
+            timestamp: Date.now(),
+          };
+          if (eventMarketsCache.size > 300) {
+            const oldestKey = eventMarketsCache.keys().next().value;
+            eventMarketsCache.delete(oldestKey);
+          }
+          eventMarketsCache.set(cacheKey, entry);
+          return { rawData: entry.rawData, meta: entry.meta, fromCache: false };
+        }
+      } catch (_) {}
+      return cached && ageMs < 5 * 60 * 1000
+        ? { rawData: cached.rawData, meta: cached.meta, fromCache: true }
+        : null;
+    })();
+    inFlightEventMarkets.set(cacheKey, task);
+    task.finally(() => inFlightEventMarkets.delete(cacheKey)).catch(() => {});
+    return task;
+  };
+
+  // Stale-While-Revalidate (15s..5min): return cached structure instantly in 0ms while 1 trunk refreshes in background!
+  if (cached && ageMs < 5 * 60 * 1000) {
+    startRefresh().catch(() => {});
+    return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+  }
+
+  return startRefresh();
+}
+
 async function getEventMarketsHandler(req, res) {
   const sportId = String(
     req.params.sportId || req.body?.sportId || req.query?.sportId || "4",
@@ -188,26 +325,22 @@ async function getEventMarketsHandler(req, res) {
     });
   }
 
-  const [result, liveRates] = await Promise.all([
-    proxyRequest("/api/exchange/markets/getMarketsEventList", {
-      eventId: String(eventId),
-      sportId: String(sportId),
-      key: "2",
-    }),
+  const [marketStruct, liveRates] = await Promise.all([
+    fetchCachedEventMarketsStructure(eventId, sportId),
     getLiveRatesForEvent(eventId, sportId).catch(() => null),
   ]);
 
-  if (!result || !result.success) {
-    return res.status(result?.statusCode || 500).json({
+  if (!marketStruct && !liveRates) {
+    return res.status(500).json({
       success: false,
-      message: result?.error || "Failed to fetch markets",
+      message: "Failed to fetch markets",
       data: null,
       timestamp: new Date().toISOString(),
     });
   }
 
-  const rawData = result.data?.data || {};
-  const meta = result.data?.meta || {
+  const rawData = marketStruct?.rawData || {};
+  const meta = marketStruct?.meta || {
     message: "Market List",
     status_code: 200,
     status: true,
@@ -216,9 +349,20 @@ async function getEventMarketsHandler(req, res) {
   const moNewsFallback = liveRates?.matchOdds?.news || "";
   const bmNewsFallback = liveRates?.bookmaker?.news || "";
 
-  const fancyData = enrichMarketsWithNews(rawData.fancyData, liveRates?.fancy || []);
-  const matchOddsData = enrichMarketsWithNews(rawData.matchOddsData, liveRates?.matchOddsList || [], moNewsFallback);
-  const bookmakersData = enrichMarketsWithNews(rawData.bookmakersData, liveRates?.bookmakerList || [], bmNewsFallback);
+  const fancyData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.fancyData, liveRates?.fancy || [], true),
+    liveRates?.fancy || [],
+  );
+  const matchOddsData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.matchOddsData, liveRates?.matchOddsList || [], false),
+    liveRates?.matchOddsList || [],
+    moNewsFallback,
+  );
+  const bookmakersData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.bookmakersData, liveRates?.bookmakerList || [], false),
+    liveRates?.bookmakerList || [],
+    bmNewsFallback,
+  );
   const sportsbookData = enrichMarketsWithNews(rawData.sportsbookData, liveRates?.sportsbook || []);
   const binaryData = enrichMarketsWithNews(rawData.binaryData, []);
   const lotteryData = enrichMarketsWithNews(rawData.lotteryData, []);

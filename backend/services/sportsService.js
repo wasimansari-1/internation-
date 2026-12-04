@@ -403,65 +403,74 @@ export async function queryFirestoreForEvent(eventId, sportId = "4") {
   const targetProject = getFirestoreProjectIdForSport(sportId);
   const url = `https://firestore.googleapis.com/v1/projects/${targetProject}/databases/(default)/documents:runQuery`;
 
-  const fetchCollection = async (collectionId) => {
+  const fetchCollection = async (collectionId, skipIsClosed = false) => {
     try {
-      const query = {
-        structuredQuery: {
-          from: [{ collectionId }],
-          where: {
-            compositeFilter: {
-              op: "AND",
-              filters: [
-                {
-                  fieldFilter: {
-                    field: { fieldPath: "exEventId" },
-                    op: "EQUAL",
-                    value: { stringValue: eIdStr },
-                  },
+      const query = skipIsClosed
+        ? {
+            structuredQuery: {
+              from: [{ collectionId }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: "exEventId" },
+                  op: "EQUAL",
+                  value: { stringValue: eIdStr },
                 },
-                {
-                  fieldFilter: {
-                    field: { fieldPath: "isClosed" },
-                    op: "EQUAL",
-                    value: { integerValue: "0" },
-                  },
-                },
-              ],
-            },
-          },
-        },
-      };
-      const res = await axios.post(url, query, { timeout: 3500 });
-      let docs = res.data || [];
-      if (!Array.isArray(docs) || docs.length === 0 || !docs.some(d => d.document)) {
-        // Fallback without isClosed filter if a collection doesn't have isClosed indexed
-        const fallbackQuery = {
-          structuredQuery: {
-            from: [{ collectionId }],
-            where: {
-              fieldFilter: {
-                field: { fieldPath: "exEventId" },
-                op: "EQUAL",
-                value: { stringValue: eIdStr },
               },
             },
-          },
-        };
-        const fbRes = await axios.post(url, fallbackQuery, { timeout: 3500 });
-        docs = fbRes.data || [];
-      }
-      return docs;
+          }
+        : {
+            structuredQuery: {
+              from: [{ collectionId }],
+              where: {
+                compositeFilter: {
+                  op: "AND",
+                  filters: [
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: "exEventId" },
+                        op: "EQUAL",
+                        value: { stringValue: eIdStr },
+                      },
+                    },
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: "isClosed" },
+                        op: "EQUAL",
+                        value: { integerValue: "0" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          };
+      const res = await axios.post(url, query, { timeout: 2200 });
+      const docs = res.data || [];
+      return Array.isArray(docs) ? docs : [];
     } catch (e) {
       return [];
     }
   };
 
-  const [betfairDocs, bookmakerDocs, fancyDocs, sportsbookDocs] = await Promise.all([
+  let [betfairDocs, bookmakerDocs, fancyDocs, sportsbookDocs] = await Promise.all([
     fetchCollection("Betfair"),
     fetchCollection("Bookmakers"),
     fetchCollection("Fancy"),
     fetchCollection("Sportsbook"),
   ]);
+
+  // Only run unindexed fallback if ALL 4 collections returned 0 documents (prevents wasted 3.5s queries on empty Sportsbook/Fancy)
+  const hasAnyDoc = [betfairDocs, bookmakerDocs, fancyDocs, sportsbookDocs].some(
+    (arr) => Array.isArray(arr) && arr.some((d) => d.document),
+  );
+  if (!hasAnyDoc) {
+    [betfairDocs, bookmakerDocs, fancyDocs, sportsbookDocs] = await Promise.all([
+      fetchCollection("Betfair", true),
+      fetchCollection("Bookmakers", true),
+      fetchCollection("Fancy", true),
+      fetchCollection("Sportsbook", true),
+    ]);
+  }
   telemetry.recordUpstreamHit("Firestore (Nice444)", "live-rates", 200, 120);
 
   const isDocActive = (f) => {
@@ -727,13 +736,16 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
 
-  // Return fresh cache if within 100ms (Guarantees sub-0.10s instant live rate freshness)
-  if (cached && Date.now() - cached.timestamp < 100) {
+  // Return fresh cache if within 400ms (Sub-second live rates without hammering Firestore 10x/sec)
+  if (cached && Date.now() - cached.timestamp < 400) {
     return cached.data;
   }
 
   // Deduplicate concurrent in-flight requests (Single-Flight Pattern)
   if (inFlightRatesRequests.has(cacheKey)) {
+    if (cached && Date.now() - cached.timestamp < 5000) {
+      return cached.data;
+    }
     return inFlightRatesRequests.get(cacheKey);
   }
 
