@@ -428,7 +428,7 @@ export default function MatchDetailTablesView({ event, onBack }) {
       event.oddsData?.inPlay ||
       event.oddsData?.inplay
     );
-    const pollInterval = isInPlay ? 400 : 2500;
+    const pollInterval = isInPlay ? 250 : 2500;
 
     let isMounted = true;
     const pollRates = async () => {
