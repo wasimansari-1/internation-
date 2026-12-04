@@ -76,8 +76,16 @@ router.get("/list", handleSportsCatalog);
 
 // Persistent memory cache for sports event catalog to prevent empty responses during upstream blips
 let cachedAllEvents = [];
+const formattedEventsCache = new Map(); // sportKey -> { data, expiresAt }
 
 async function handleEvents(req, res) {
+  const sportId = req.params.sportId || req.query.sportId;
+  const fmtKey = sportId ? String(sportId) : "all";
+  const fmtCached = formattedEventsCache.get(fmtKey);
+  if (fmtCached && Date.now() < fmtCached.expiresAt) {
+    return res.status(200).json(fmtCached.data);
+  }
+
   const result = await telemetry.deduplicateOrFetch("sports_all_events", 2500, async () => {
     return proxyRequest("/api/exchange/market/matchodds/allEventsList");
   });
@@ -113,25 +121,28 @@ async function handleEvents(req, res) {
     });
   }
 
-  const sportId = req.params.sportId || req.query.sportId;
   if (sportId) {
     const filtered = allRaw.filter((e) => String(e.sportId) === String(sportId));
     const formattedData = filtered.map(formatSportEvent);
-    return res.status(200).json({
+    const payload = {
       success: true,
       message: "Sport events fetched successfully",
       data: formattedData,
       timestamp: new Date().toISOString(),
-    });
+    };
+    formattedEventsCache.set(fmtKey, { data: payload, expiresAt: Date.now() + 2000 });
+    return res.status(200).json(payload);
   }
 
   const formattedData = allRaw.map(formatSportEvent);
-  return res.status(200).json({
+  const payload = {
     success: true,
     message: "All sports events fetched successfully",
     data: formattedData,
     timestamp: new Date().toISOString(),
-  });
+  };
+  formattedEventsCache.set(fmtKey, { data: payload, expiresAt: Date.now() + 2000 });
+  return res.status(200).json(payload);
 }
 
 router.get("/events", handleEvents);
