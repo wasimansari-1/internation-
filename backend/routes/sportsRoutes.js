@@ -390,10 +390,94 @@ async function getEventMarketsHandler(req, res) {
   });
 }
 
+async function getEventStateHandler(req, res) {
+  const sportId = String(
+    req.params.sportId || req.body?.sportId || req.query?.sportId || "4",
+  );
+  const eventId = String(
+    req.params.eventId || req.body?.eventId || req.query?.eventId || "",
+  );
+
+  if (!eventId) {
+    return res.status(400).json({
+      success: false,
+      message: "eventId is required",
+      data: null,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  const [marketStruct, liveRates, score] = await Promise.all([
+    fetchCachedEventMarketsStructure(eventId, sportId),
+    getLiveRatesForEvent(eventId, sportId).catch(() => null),
+    getLiveScoreData(eventId, sportId).catch(() => null),
+  ]);
+
+  const rawData = marketStruct?.rawData || {};
+  const meta = marketStruct?.meta || {
+    message: "Market State",
+    status_code: 200,
+    status: true,
+  };
+
+  const moNewsFallback = liveRates?.matchOdds?.news || "";
+  const bmNewsFallback = liveRates?.bookmaker?.news || "";
+
+  const fancyData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.fancyData, liveRates?.fancy || [], true),
+    liveRates?.fancy || [],
+  );
+  const matchOddsData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.matchOddsData, liveRates?.matchOddsList || [], false),
+    liveRates?.matchOddsList || [],
+    moNewsFallback,
+  );
+  const bookmakersData = enrichMarketsWithNews(
+    mergeLiveOddsIntoMarkets(rawData.bookmakersData, liveRates?.bookmakerList || [], false),
+    liveRates?.bookmakerList || [],
+    bmNewsFallback,
+  );
+  const sportsbookData = enrichMarketsWithNews(rawData.sportsbookData, liveRates?.sportsbook || []);
+  const binaryData = enrichMarketsWithNews(rawData.binaryData, []);
+  const lotteryData = enrichMarketsWithNews(rawData.lotteryData, []);
+
+  const combinedNews =
+    collectTickerNews(matchOddsData, bookmakersData, fancyData, sportsbookData, binaryData, lotteryData) ||
+    liveRates?.news ||
+    "";
+
+  const marketPayload = {
+    news: combinedNews,
+    fancyData,
+    matchOddsData,
+    bookmakersData,
+    sportsbookData,
+    binaryData,
+    lotteryData,
+    isScore: Boolean(rawData.isScore ?? Boolean(score)),
+  };
+
+  return res.status(200).json({
+    success: true,
+    message: "Event state fetched successfully",
+    data: {
+      ...marketPayload,
+      data: marketPayload,
+      score: score || null,
+      liveRates: liveRates || null,
+      meta,
+    },
+    score: score || null,
+    timestamp: new Date().toISOString(),
+  });
+}
+
 router.post("/markets-event-list", getEventMarketsHandler);
 router.get("/:sportId/:eventId/markets", getEventMarketsHandler);
 router.get("/markets/:eventId", getEventMarketsHandler);
 router.get("/:eventId/markets", getEventMarketsHandler);
+router.get("/:sportId/:eventId/state", getEventStateHandler);
+router.get("/:eventId/state", getEventStateHandler);
 
 router.post("/fancy-markets", async (req, res) => {
   const { eventId } = req.body;
