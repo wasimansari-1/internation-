@@ -363,7 +363,7 @@ let globalProviderIndex = 0;
 const LKG_CACHE_MAX = 300;
 const LKG_CACHE_TTL_MS = 15 * 60 * 1000;
 const BLOCK_COOLDOWN_MS = 2 * 60 * 1000;
-const PROVIDER_MIN_INTERVAL_MS = 1500; // Human-paced min gap per provider
+const PROVIDER_MIN_INTERVAL_MS = 500; // Human-paced gap per provider (spread across 6 providers = ~3s/provider)
 const lkgResponseCache = new Map();
 const treeResponseCache = new Map(); // cacheKey -> { result, expiresAt }
 const inFlightProxyRequests = new Map(); // cacheKey -> Promise
@@ -371,7 +371,7 @@ const localProviderHealth = new Map(); // pKey -> { isBlocked, blockedAt, consec
 
 function getTreeTtlMs(endpoint = "") {
   if (endpoint.includes("allEventsList")) return 15000;
-  if (endpoint.includes("getMarketsEventList")) return 15000;
+  if (endpoint.includes("getMarketsEventList")) return 500; // Sub-second live odds!
   if (endpoint.includes("exchangeNews")) return 30000;
   return 1500;
 }

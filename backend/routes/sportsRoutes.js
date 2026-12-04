@@ -260,52 +260,50 @@ async function fetchCachedEventMarketsStructure(eventId, sportId) {
   const cached = eventMarketsCache.get(cacheKey);
   const ageMs = cached ? Date.now() - cached.timestamp : Infinity;
 
-  // Fresh Tree cache (15s): serve all clients in 0ms; live odds come from Firestore every 400ms
-  if (cached && ageMs < 15000) {
+  // Fresh Tree cache (500ms): serves all concurrent users from RAM while keeping odds real-time!
+  if (cached && ageMs < 500) {
     return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
   }
 
-  const startRefresh = () => {
-    if (inFlightEventMarkets.has(cacheKey)) {
-      return inFlightEventMarkets.get(cacheKey);
-    }
-    const task = (async () => {
-      try {
-        const result = await proxyRequest("/api/exchange/markets/getMarketsEventList", {
-          eventId: String(eventId),
-          sportId: String(sportId),
-          key: "2",
-        });
-        if (result && result.success && result.data?.data) {
-          const entry = {
-            rawData: result.data.data,
-            meta: result.data.meta || { message: "Market List", status_code: 200, status: true },
-            timestamp: Date.now(),
-          };
-          if (eventMarketsCache.size > 300) {
-            const oldestKey = eventMarketsCache.keys().next().value;
-            eventMarketsCache.delete(oldestKey);
-          }
-          eventMarketsCache.set(cacheKey, entry);
-          return { rawData: entry.rawData, meta: entry.meta, fromCache: false };
+  if (inFlightEventMarkets.has(cacheKey)) {
+    return inFlightEventMarkets.get(cacheKey);
+  }
+
+  const task = (async () => {
+    try {
+      const result = await proxyRequest("/api/exchange/markets/getMarketsEventList", {
+        eventId: String(eventId),
+        sportId: String(sportId),
+        key: "2",
+      });
+      if (result && result.success && result.data?.data) {
+        const entry = {
+          rawData: result.data.data,
+          meta: result.data.meta || { message: "Market List", status_code: 200, status: true },
+          timestamp: Date.now(),
+        };
+        if (eventMarketsCache.size > 300) {
+          const oldestKey = eventMarketsCache.keys().next().value;
+          eventMarketsCache.delete(oldestKey);
         }
-      } catch (_) {}
-      return cached && ageMs < 5 * 60 * 1000
-        ? { rawData: cached.rawData, meta: cached.meta, fromCache: true }
-        : null;
-    })();
-    inFlightEventMarkets.set(cacheKey, task);
-    task.finally(() => inFlightEventMarkets.delete(cacheKey)).catch(() => {});
-    return task;
-  };
+        eventMarketsCache.set(cacheKey, entry);
+        return { rawData: entry.rawData, meta: entry.meta, fromCache: false };
+      }
+    } catch (_) {}
 
-  // Stale-While-Revalidate (15s..5min): return cached structure instantly in 0ms while 1 trunk refreshes in background!
-  if (cached && ageMs < 5 * 60 * 1000) {
-    startRefresh().catch(() => {});
-    return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+    // Fallback to last known good data (up to 5 min) ONLY if upstream failed
+    if (cached && ageMs < 5 * 60 * 1000) {
+      return { rawData: cached.rawData, meta: cached.meta, fromCache: true };
+    }
+    return null;
+  })();
+
+  inFlightEventMarkets.set(cacheKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightEventMarkets.delete(cacheKey);
   }
-
-  return startRefresh();
 }
 
 async function getEventMarketsHandler(req, res) {
