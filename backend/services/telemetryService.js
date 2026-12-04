@@ -430,9 +430,14 @@ class TelemetryService {
     const fetchPromise = (async () => {
       try {
         const data = await fetchFn();
+        if (this.microCache.size >= 500 && !this.microCache.has(cacheKey)) {
+          const oldest = this.microCache.keys().next().value;
+          if (oldest) this.microCache.delete(oldest);
+        }
+        const effectiveTtl = data && data.success === false ? Math.min(ttlMs, 500) : ttlMs;
         this.microCache.set(cacheKey, {
           data,
-          expiresAt: Date.now() + ttlMs,
+          expiresAt: Date.now() + effectiveTtl,
         });
         return data;
       } finally {
