@@ -736,8 +736,8 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
 
-    // Return fresh cache if within 200ms (Ultra-fast real-time live rates without hammering Firestore)
-    if (cached && Date.now() - cached.timestamp < 200) {
+    // Return fresh cache if within 250ms
+    if (cached && Date.now() - cached.timestamp < 250) {
       return cached.data;
     }
 
@@ -915,5 +915,12 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
     })();
 
     inFlightRatesRequests.set(cacheKey, fetchPromise);
+
+    // Stale-While-Revalidate (250ms..3000ms): return RAM rates immediately in 0ms while background refreshes!
+    if (cached && Date.now() - cached.timestamp < 3000) {
+      fetchPromise.catch(() => { });
+      return cached.data;
+    }
+
     return fetchPromise;
   }
