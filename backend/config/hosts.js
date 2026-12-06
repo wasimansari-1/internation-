@@ -83,13 +83,39 @@ export function startDnsAutoDiscovery() {
     for (const domain of TRACKED_DOMAINS) {
       await refreshHostIps(domain);
     }
+    if (typeof process.send === "function" && process.env.CLUSTER_MANAGED === "1") {
+      try {
+        process.send({
+          type: "DNS_POOL_SYNC",
+          pools: Array.from(dynamicIpPools.entries()),
+        });
+      } catch (e) {}
+    }
   };
   runAutoDiscovery().catch(() => {});
-  autoDiscoveryTimer = setInterval(runAutoDiscovery, 30000);
+  autoDiscoveryTimer = setInterval(runAutoDiscovery, 60000);
+  autoDiscoveryTimer.unref?.();
 }
 
-// Start auto-discovery immediately
-startDnsAutoDiscovery();
+// In cluster mode, only the designated leader polls public DNS and broadcasts to workers
+if (process.env.CLUSTER_MANAGED !== "1" || process.env.CLUSTER_SOCKET_LEADER === "1") {
+  startDnsAutoDiscovery();
+}
+
+if (typeof process.on === "function") {
+  process.on("message", (msg) => {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "DNS_POOL_SYNC" && Array.isArray(msg.pools)) {
+      for (const [host, ips] of msg.pools) {
+        if (Array.isArray(ips) && ips.length > 0) {
+          dynamicIpPools.set(host, ips);
+        }
+      }
+    } else if (msg.type === "CLUSTER_ROLE" && msg.leader) {
+      startDnsAutoDiscovery();
+    }
+  });
+}
 
 /**
  * Custom dynamic lookup function for http/https agents:

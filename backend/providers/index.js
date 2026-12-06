@@ -16,12 +16,13 @@ class ProviderManager {
     this.universe = new UniverseAdapter(casinoConfig.universe);
 
     // Periodically prune stale session cache every 15 minutes
-    setInterval(() => {
+    const pruneTimer = setInterval(() => {
       this.evolution.cleanupExpiredSessions();
       this.ezugi.cleanupExpiredSessions();
       this.platin.cleanupExpiredSessions();
       this.universe.cleanupExpiredSessions();
     }, 15 * 60 * 1000);
+    pruneTimer.unref?.();
   }
 
   /**

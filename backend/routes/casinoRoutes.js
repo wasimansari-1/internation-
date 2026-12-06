@@ -7,6 +7,7 @@ import {
   proxyRequest,
 } from "../services/authService.js";
 import { telemetry } from "../services/telemetryService.js";
+import { distributor } from "../services/distributorService.js";
 import {
   getScrapedCasinoLiveOdds,
   getCasinoTableList,
@@ -585,71 +586,85 @@ router.get("/stream-proxy/:gameId", async (req, res) => {
 let resultsProviderCounter = 0;
 const lastKnownResultsMap = new Map();
 
+async function fetchEnrichedCasinoResults(gameId) {
+  resultsProviderCounter++;
+  const mode = (telemetry.routingConfig.casinoProvider || "AUTO").toUpperCase();
+  const baseProviders = [
+    { key: "NICE444", domain: "https://casino.nice444.com", getToken: getDemoToken },
+    { key: "STARTEXCH99", domain: "https://casino.startexch99.com", getToken: getStartexchToken },
+    { key: "ASSTARPLAY", domain: "https://casino.asstarplay.com", getToken: getAsstarplayToken },
+  ];
+
+  let providers;
+  const preferredIdx = baseProviders.findIndex((p) => p.key === mode);
+  if (preferredIdx >= 0) {
+    providers = [
+      baseProviders[preferredIdx],
+      ...baseProviders.filter((_, idx) => idx !== preferredIdx),
+    ];
+  } else {
+    const startIdx = resultsProviderCounter % baseProviders.length;
+    providers = baseProviders.map((_, idx) => baseProviders[(startIdx + idx) % baseProviders.length]);
+  }
+
+  for (const p of providers) {
+    try {
+      const token = await p.getToken();
+      if (!token) continue;
+      const upstreamRes = await axios.post(
+        `${p.domain}/casinoapp/users/casino/casinoEventResults`,
+        { eventId: String(gameId) },
+        {
+          headers: {
+            Origin: p.domain,
+            Referer: `${p.domain}/`,
+            Authorization: `Bearer ${token}`,
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+          },
+          timeout: 3500,
+        },
+      );
+      if (Array.isArray(upstreamRes.data?.data) && upstreamRes.data.data.length > 0) {
+        const enriched = upstreamRes.data.data.map((item) => {
+          const mainMkt = item.results?.find((m) => m.marketName === "WINNER" || m.index === 0);
+          const winRunner = mainMkt?.runners?.find((rn) => rn.result === "WINNER");
+          const runnerName = winRunner && mainMkt?.runnersName ? mainMkt.runnersName[winRunner.selectionId] : null;
+          const badge = resolveWinnerLabel(item.winner || item.gameResult, runnerName, item.eventName, gameId);
+          return {
+            ...item,
+            badgeresult: badge,
+            badgeResult: badge,
+          };
+        });
+        lastKnownResultsMap.set(String(gameId), enriched);
+        return enriched;
+      }
+    } catch (err) {
+      continue;
+    }
+  }
+
+  return lastKnownResultsMap.get(String(gameId)) || [];
+}
+
+distributor.registerStreamFactory("casino_results_", (key) => {
+  const gId = key.replace("casino_results_", "");
+  return () => fetchEnrichedCasinoResults(gId);
+});
+
 router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
   const cacheKey = `casino_results_${gameId}`;
+  const isFastTable = String(gameId) === "88.0021";
+  const ttlMs = isFastTable ? 400 : 1800;
 
-  const enrichedData = await telemetry.deduplicateOrFetch(cacheKey, 2500, async () => {
-    resultsProviderCounter++;
-    const mode = (telemetry.routingConfig.casinoProvider || "AUTO").toUpperCase();
-    const baseProviders = [
-      { key: "NICE444", domain: "https://casino.nice444.com", getToken: getDemoToken },
-      { key: "STARTEXCH99", domain: "https://casino.startexch99.com", getToken: getStartexchToken },
-      { key: "ASSTARPLAY", domain: "https://casino.asstarplay.com", getToken: getAsstarplayToken },
-    ];
-
-    let providers;
-    const preferredIdx = baseProviders.findIndex((p) => p.key === mode);
-    if (preferredIdx >= 0) {
-      providers = [
-        baseProviders[preferredIdx],
-        ...baseProviders.filter((_, idx) => idx !== preferredIdx),
-      ];
-    } else {
-      const startIdx = resultsProviderCounter % baseProviders.length;
-      providers = baseProviders.map((_, idx) => baseProviders[(startIdx + idx) % baseProviders.length]);
-    }
-
-    for (const p of providers) {
-      try {
-        const token = await p.getToken();
-        if (!token) continue;
-        const upstreamRes = await axios.post(
-          `${p.domain}/casinoapp/users/casino/casinoEventResults`,
-          { eventId: String(gameId) },
-          {
-            headers: {
-              Origin: p.domain,
-              Referer: `${p.domain}/`,
-              Authorization: `Bearer ${token}`,
-              "User-Agent":
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-            },
-            timeout: 3500,
-          },
-        );
-        if (Array.isArray(upstreamRes.data?.data) && upstreamRes.data.data.length > 0) {
-          const enriched = upstreamRes.data.data.map((item) => {
-            const mainMkt = item.results?.find((m) => m.marketName === "WINNER" || m.index === 0);
-            const winRunner = mainMkt?.runners?.find((rn) => rn.result === "WINNER");
-            const runnerName = winRunner && mainMkt?.runnersName ? mainMkt.runnersName[winRunner.selectionId] : null;
-            const badge = resolveWinnerLabel(item.winner || item.gameResult, runnerName, item.eventName, gameId);
-            return {
-              ...item,
-              badgeresult: badge,
-              badgeResult: badge,
-            };
-          });
-          lastKnownResultsMap.set(String(gameId), enriched);
-          return enriched;
-        }
-      } catch (err) {
-        continue;
-      }
-    }
-
-    return lastKnownResultsMap.get(String(gameId)) || [];
-  });
+  const enrichedData = await telemetry.deduplicateOrFetch(
+    cacheKey,
+    ttlMs,
+    () => fetchEnrichedCasinoResults(gameId),
+    { streamIntervalMs: isFastTable ? 400 : 1500 },
+  );
 
   const finalData = (Array.isArray(enrichedData) && enrichedData.length > 0)
     ? enrichedData

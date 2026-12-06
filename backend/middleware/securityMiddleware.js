@@ -1,5 +1,25 @@
 import { securityService } from "../services/securityService.js";
 
+function attachEncryptionInterceptor(req, res, partner, isHtmlFrame) {
+  const wantsEncryption =
+    req.headers["x-payload-encryption"] === "aes-256" ||
+    req.headers["x-payload-encryption"] === "true" ||
+    req.query?.encrypt === "true" ||
+    (Boolean(req.headers["x-api-key"]) && securityService.firewallConfig.payloadEncryption);
+
+  if (wantsEncryption && !isHtmlFrame) {
+    const originalJson = res.json.bind(res);
+    res.json = (body) => {
+      if (!body || body.enc === true || body.success === false) {
+        return originalJson(body);
+      }
+      const secret = partner?.apiSecret || undefined;
+      const encrypted = securityService.encryptPayload(body, secret);
+      return originalJson(encrypted);
+    };
+  }
+}
+
 /**
  * Enterprise IP Whitelist & Firewall Guard Middleware
  * Validates real client IP against the authorized whitelist and partner API keys.
@@ -11,6 +31,16 @@ export const ipWhitelistGuard = (req, res, next) => {
     p.includes("/embed") ||
     p.includes("/player") ||
     p.includes("/stream-proxy");
+
+  if (p.startsWith("/api/") || p.startsWith("/ori/api/") || p.startsWith("/w/")) {
+    const resolvedIp = securityService.extractRealClientIp(req);
+    req.clientIp = resolvedIp;
+    const wlEntry = securityService.whitelist.get(resolvedIp);
+    if (wlEntry && wlEntry.status === "ACTIVE") {
+      req.partner = wlEntry;
+      req.authMethod = "IP_WHITELIST";
+    }
+  }
 
   // 1. Bypass public static assets, favicon, frontend pages, authentication endpoints, and UI iframe frames
   if (
@@ -28,6 +58,7 @@ export const ipWhitelistGuard = (req, res, next) => {
     p === "/sports" ||
     p === "/docs" ||
     p === "/wingo" ||
+    p === "/api/health" ||
     p.startsWith("/api/public/config") ||
     p.startsWith("/api/auth/client-login") ||
     p.startsWith("/api/auth/client-verify") ||
@@ -41,6 +72,7 @@ export const ipWhitelistGuard = (req, res, next) => {
   }
 
   const clientIp = securityService.extractRealClientIp(req);
+  req.clientIp = clientIp;
   const isWhitelistedIp =
     securityService.whitelist.has(clientIp) &&
     securityService.whitelist.get(clientIp).status === "ACTIVE";
@@ -63,8 +95,12 @@ export const ipWhitelistGuard = (req, res, next) => {
       securityService.recordDomainHit(origin || req.headers["host"] || "direct", clientIp, true);
       securityService.stats.totalPassed++;
       req.clientIp = clientIp;
+      req.authMethod = isWhitelistedIp ? "IP_WHITELIST" : "SCOREBOARD_WHITELIST";
+      if (isWhitelistedIp) req.partner = securityService.whitelist.get(clientIp);
+      attachEncryptionInterceptor(req, res, req.partner, isHtmlFrame);
       return next();
     } else {
+      req.authMethod = "BLOCKED";
       return res.status(403).json({
         success: false,
         error: "Access Denied: Domain or IP not whitelisted for Scoreboard & Results.",
@@ -81,15 +117,46 @@ export const ipWhitelistGuard = (req, res, next) => {
     }
   }
 
-  // 1.4 Whitelisted Partner IP Fast-Path for general data endpoints (Igmaster1, Partner-23.111.15.175, etc.)
-  // Whitelisted partner servers get INSTANT pass-through with ZERO rate-limit throttles and 0 latency!
+  // 1.4 Whitelisted Partner IP Fast-Path (Igmaster1, Partner-23.111.15.175, etc.)
+  // Enforces partner API key validation (if supplied), partner scope, and AES-256 response encryption
   if (isWhitelistedIp) {
     const partner = securityService.whitelist.get(clientIp);
-    partner.totalHits = (partner.totalHits || 0) + 1;
-    partner.lastHit = new Date().toISOString();
+    const suppliedKey = req.headers["x-api-key"] || req.query?.apiKey;
+    if (suppliedKey && partner.apiKey && suppliedKey !== partner.apiKey) {
+      // Allow only if supplied key matches another active entry explicitly bound to this IP or wildcard
+      const matchedEntry = Array.from(securityService.whitelist.values()).find(
+        (e) => e.apiKey === suppliedKey && e.status === "ACTIVE" && (!e.ip || e.ip === "*" || e.ip === clientIp),
+      );
+      if (!matchedEntry) {
+        req.authMethod = "BLOCKED";
+        return res.status(403).json({
+          success: false,
+          error: "Access Denied: Invalid X-API-Key for this IP address.",
+          code: "ERR_INVALID_API_KEY",
+          clientIp,
+        });
+      }
+      req.partner = matchedEntry;
+    } else {
+      req.partner = partner;
+    }
+
+    if (!securityService.isScopeAllowed(req.partner.scope, p)) {
+      req.authMethod = "BLOCKED";
+      return res.status(403).json({
+        success: false,
+        error: `Access Denied: Your plan scope (${req.partner.scope}) does not cover ${p}.`,
+        code: "ERR_SCOPE_RESTRICTED",
+        clientIp,
+      });
+    }
+
+    req.partner.totalHits = (req.partner.totalHits || 0) + 1;
+    req.partner.lastHit = new Date().toISOString();
     securityService.stats.totalPassed++;
-    req.partner = partner;
     req.clientIp = clientIp;
+    req.authMethod = "IP_WHITELIST";
+    attachEncryptionInterceptor(req, res, req.partner, isHtmlFrame);
     return next();
   }
 
@@ -173,27 +240,19 @@ export const ipWhitelistGuard = (req, res, next) => {
 
   req.partner = auth.partner || null;
   req.clientIp = auth.clientIp;
+  req.authMethod = auth.method || "AUTHORIZED";
+
+  if (req.partner && !securityService.isScopeAllowed(req.partner.scope, p)) {
+    return res.status(403).json({
+      success: false,
+      error: `Access Denied: Your plan scope (${req.partner.scope}) does not cover ${p}.`,
+      code: "ERR_SCOPE_RESTRICTED",
+      clientIp: auth.clientIp,
+    });
+  }
 
   // 4. Diamond-Style Payload Encryption Interceptor
-  // Encrypts outgoing response payload when requested by partner or via encryption headers
-  const wantsEncryption =
-    req.headers["x-payload-encryption"] === "aes-256" ||
-    req.headers["x-payload-encryption"] === "true" ||
-    req.query?.encrypt === "true" ||
-    (Boolean(req.headers["x-api-key"]) && securityService.firewallConfig.payloadEncryption);
-
-  if (wantsEncryption && !isHtmlFrame) {
-    const originalJson = res.json.bind(res);
-    res.json = (body) => {
-      // Don't re-encrypt if already encrypted or error/string
-      if (!body || body.enc === true || body.success === false) {
-        return originalJson(body);
-      }
-      const secret = req.partner?.apiSecret || undefined;
-      const encrypted = securityService.encryptPayload(body, secret);
-      return originalJson(encrypted);
-    };
-  }
+  attachEncryptionInterceptor(req, res, req.partner, isHtmlFrame);
 
   next();
 };

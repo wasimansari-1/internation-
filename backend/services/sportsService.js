@@ -1,6 +1,7 @@
 import axios from "axios";
 import { proxyRequest } from "./authService.js";
 import { telemetry } from "./telemetryService.js";
+import { distributor } from "./distributorService.js";
 
 // Multi-project Firestore mapping matching Nice444 original architecture
 export const getFirestoreProjectIdForSport = (sportId = "4") => {
@@ -19,15 +20,44 @@ const scoreCache = new Map();
 const liveRatesCache = new Map();
 const inFlightRatesRequests = new Map();
 
+function setBoundedCache(map, key, value, maxSize = 250) {
+  if (map.size >= maxSize) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
+
 export async function getLiveScoreData(eventId, sportId = "4") {
   const eIdStr = String(eventId || "").trim();
   if (!eIdStr) return null;
 
+  const distKey = `sports_score:${eIdStr}:${sportId}`;
+  return distributor.fetchOrDistribute(
+    distKey,
+    800,
+    () => _fetchLiveScoreUncached(eIdStr, sportId),
+    { streamIntervalMs: 700, allowStaleOnError: true },
+  );
+}
+
+distributor.registerStreamFactory("sports_score:", (key) => {
+  const parts = key.split(":");
+  const eId = parts[1];
+  const sId = parts[2] || "4";
+  return () => _fetchLiveScoreUncached(eId, sId);
+});
+
+distributor.registerStreamFactory("sports_live_rates:", (key) => {
+  const parts = key.split(":");
+  const eId = parts[1];
+  const sId = parts[2] || "4";
+  return () => _fetchLiveRatesUncached(eId, sId);
+});
+
+async function _fetchLiveScoreUncached(eIdStr, sportId = "4") {
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = scoreCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < 800) {
-    return cached.data;
-  }
 
   const sId = String(sportId || "4");
   const primaryColl =
@@ -307,7 +337,7 @@ export async function getLiveScoreData(eventId, sportId = "4") {
       teams,
     };
 
-    scoreCache.set(cacheKey, { timestamp: Date.now(), data: result });
+    setBoundedCache(scoreCache, cacheKey, { timestamp: Date.now(), data: result });
     return result;
   } catch (err) {
     if (cached?.data) return cached.data;
@@ -724,13 +754,18 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
     };
   }
 
+  const distKey = `sports_live_rates:${eIdStr}:${sportId}`;
+  return distributor.fetchOrDistribute(
+    distKey,
+    450,
+    () => _fetchLiveRatesUncached(eIdStr, sportId),
+    { streamIntervalMs: 350, allowStaleOnError: true },
+  );
+}
+
+async function _fetchLiveRatesUncached(eIdStr, sportId = "4") {
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
-
-  // Return fresh cache if within 100ms (Guarantees sub-0.10s instant live rate freshness)
-  if (cached && Date.now() - cached.timestamp < 100) {
-    return cached.data;
-  }
 
   // Deduplicate concurrent in-flight requests (Single-Flight Pattern)
   if (inFlightRatesRequests.has(cacheKey)) {
@@ -746,7 +781,7 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
         (firestoreData.bookmakerList && firestoreData.bookmakerList.length > 0) ||
         (firestoreData.fancy && firestoreData.fancy.length > 0)
       ) {
-        liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: firestoreData });
+        setBoundedCache(liveRatesCache, cacheKey, { timestamp: Date.now(), data: firestoreData });
         return firestoreData;
       }
 
@@ -881,7 +916,7 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
         sportsbook: sportsbookList,
       };
 
-      liveRatesCache.set(cacheKey, { timestamp: Date.now(), data: formatted });
+      setBoundedCache(liveRatesCache, cacheKey, { timestamp: Date.now(), data: formatted });
       return formatted;
     } catch (err) {
       if (cached?.data) {

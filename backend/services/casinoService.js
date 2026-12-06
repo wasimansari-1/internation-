@@ -2,6 +2,7 @@ import axios from "axios";
 import { httpsAgent, refreshHostIps } from "../config/hosts.js";
 import { getDemoToken, getStartexchToken, getAsstarplayToken, proxyRequest } from "./authService.js";
 import { telemetry } from "./telemetryService.js";
+import { distributor } from "./distributorService.js";
 
 let ioClient = null;
 try {
@@ -180,6 +181,119 @@ let asstarplaySocket = null;
 let casinoSocketConnecting = false;
 let casinoHeartbeatInterval = null;
 let casinoWatchdogInterval = null;
+
+// Cluster Socket Leader coordination: only 1 worker maintains upstream Socket.IO connections
+// and replicates live RAM caches to sibling workers via IPC (cuts upstream sockets & CPU by 8x).
+let isCasinoSocketLeader =
+  process.env.CLUSTER_MANAGED !== "1" || process.env.CLUSTER_SOCKET_LEADER === "1";
+const lastIpcSyncSentAt = new Map();
+
+function cloneCardsMapFast(cards) {
+  if (!cards || typeof cards !== "object") return {};
+  const copy = {};
+  for (const k of Object.keys(cards)) {
+    const v = cards[k];
+    copy[k] = v && typeof v === "object" ? { ...v } : v;
+  }
+  return copy;
+}
+
+function cloneMarketArrFast(marketArr) {
+  if (!Array.isArray(marketArr)) return [];
+  return marketArr.map((mkt) => {
+    if (!mkt || typeof mkt !== "object") return mkt;
+    const runners = Array.isArray(mkt.runners)
+      ? mkt.runners.map((r) => {
+          if (!r || typeof r !== "object") return r;
+          const price = r.price
+            ? {
+                ...r.price,
+                ...(Array.isArray(r.price.back) && {
+                  back: r.price.back.map((b) => (b && typeof b === "object" ? { ...b } : b)),
+                }),
+                ...(Array.isArray(r.price.lay) && {
+                  lay: r.price.lay.map((l) => (l && typeof l === "object" ? { ...l } : l)),
+                }),
+              }
+            : r.price;
+          return { ...r, price };
+        })
+      : mkt.runners;
+    return { ...mkt, runners };
+  });
+}
+
+function broadcastCasinoStateToCluster(eventId, { merged, latestResult, history, celebrated, urgent = false }) {
+  if (process.env.CLUSTER_MANAGED !== "1" || !isCasinoSocketLeader || typeof process.send !== "function") {
+    return;
+  }
+  const now = Date.now();
+  const prevSent = lastIpcSyncSentAt.get(eventId) || 0;
+  if (!urgent && now - prevSent < 75) {
+    return;
+  }
+  lastIpcSyncSentAt.set(eventId, now);
+  try {
+    process.send({
+      type: "CASINO_STATE_SYNC",
+      eventId,
+      merged,
+      latestResult: latestResult || null,
+      history: history || null,
+      celebrated: celebrated || null,
+    });
+  } catch (e) {}
+}
+
+if (typeof process.on === "function" && process.env.CLUSTER_MANAGED === "1") {
+  process.on("message", (msg) => {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "CASINO_STATE_SYNC" && !isCasinoSocketLeader && msg.eventId) {
+      if (msg.merged) casinoOddsCache.set(msg.eventId, msg.merged);
+      if (msg.latestResult) casinoLatestResultCache.set(msg.eventId, msg.latestResult);
+      if (Array.isArray(msg.history)) casinoResultsHistoryCache.set(msg.eventId, msg.history);
+      if (msg.celebrated === null) {
+        lastCelebratedWinnerCache.delete(msg.eventId);
+      } else if (msg.celebrated) {
+        lastCelebratedWinnerCache.set(msg.eventId, msg.celebrated);
+      }
+    } else if (msg.type === "CASINO_SUBSCRIBE" && isCasinoSocketLeader && msg.eventId) {
+      const gId = String(msg.eventId);
+      activeCasinoSubscribers.add(gId);
+      for (const sock of getCasinoSockets()) {
+        if (sock && sock.connected) {
+          sock.emit("SCSN", { eventId: gId });
+        }
+      }
+    } else if (msg.type === "CLUSTER_ROLE") {
+      const wasLeader = isCasinoSocketLeader;
+      isCasinoSocketLeader = Boolean(msg.leader);
+      if (!wasLeader && isCasinoSocketLeader) {
+        ensureNiceCasinoSocket(false).catch(() => {});
+      } else if (wasLeader && !isCasinoSocketLeader) {
+        if (casinoHeartbeatInterval) {
+          clearInterval(casinoHeartbeatInterval);
+          casinoHeartbeatInterval = null;
+        }
+        if (casinoWatchdogInterval) {
+          clearInterval(casinoWatchdogInterval);
+          casinoWatchdogInterval = null;
+        }
+        for (const s of [casinoSocket, startexchSocket, asstarplaySocket]) {
+          if (s) {
+            try {
+              s.removeAllListeners();
+              s.disconnect();
+            } catch (e) {}
+          }
+        }
+        casinoSocket = null;
+        startexchSocket = null;
+        asstarplaySocket = null;
+      }
+    }
+  });
+}
 
 function getCasinoSockets() {
   return [casinoSocket, startexchSocket, asstarplaySocket];
@@ -456,6 +570,9 @@ export function areCardsClosed(cardsArr) {
 let lastSocketConnectAttempt = 0;
 
 export async function ensureNiceCasinoSocket(forceReconnect = false) {
+  if (process.env.CLUSTER_MANAGED === "1" && !isCasinoSocketLeader) {
+    return null;
+  }
   const existingActive = getActiveCasinoSocket();
   if (!forceReconnect && existingActive) {
     return existingActive;
@@ -581,6 +698,7 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
 
     if (!casinoHeartbeatInterval) {
       casinoHeartbeatInterval = setInterval(resubscribeAll, 8000);
+      casinoHeartbeatInterval.unref?.();
     }
 
     if (!casinoWatchdogInterval) {
@@ -594,6 +712,7 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
           }
         }
       }, 15000);
+      casinoWatchdogInterval.unref?.();
     }
 
       const handleCasinoPacket = (raw) => {
@@ -695,7 +814,7 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
           if (isNewRound || !existing.cardsArr || Object.keys(existing.cardsArr).length === 0) {
             currentCards = getDefaultCardsForTable(eventId, eventName);
           } else {
-            currentCards = JSON.parse(JSON.stringify(existing.cardsArr));
+            currentCards = cloneCardsMapFast(existing.cardsArr);
           }
 
           const incomingCards =
@@ -727,7 +846,7 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
 
           // Markets & Live Odds Updates
           let currentMarketArr = existing.marketArr
-            ? JSON.parse(JSON.stringify(existing.marketArr))
+            ? cloneMarketArrFast(existing.marketArr)
             : [];
 
           if (Array.isArray(payload?.marketArr) && payload.marketArr.length > 0) {
@@ -822,6 +941,10 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
 
           casinoOddsCache.set(eventId, merged);
 
+          let syncLatestResult = null;
+          let syncHistory = null;
+          let syncCelebrated = isRoundReset ? null : undefined;
+
           // Instant Result Recording for the Dedicated Results API (<1ms latency)
           const incomingResultsArr = payload?.resultsArr || packet?.resultsArr;
           let resultsArrWinner = null;
@@ -864,22 +987,25 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
                   badgeResult: resolved,
                   status: "RESULT_DECLARED",
                   roundStatus: "RESULT_DECLARED",
-                  cardsArr: JSON.parse(JSON.stringify(currentCards)),
+                  cardsArr: cloneCardsMapFast(currentCards),
                   timestamp: Date.now(),
                   declaredAt: new Date().toISOString(),
                 };
                 casinoLatestResultCache.set(eventId, resultPayload);
-                lastCelebratedWinnerCache.set(eventId, {
+                syncLatestResult = resultPayload;
+                syncCelebrated = {
                   label: resolved,
                   roundId,
                   declaredAt: Date.now(),
-                });
+                };
+                lastCelebratedWinnerCache.set(eventId, syncCelebrated);
 
                 const history = casinoResultsHistoryCache.get(eventId) || [];
                 if (!history.find((h) => h.roundId === roundId)) {
                   history.unshift(resultPayload);
                   if (history.length > 50) history.pop();
                   casinoResultsHistoryCache.set(eventId, history);
+                  syncHistory = history;
                 }
               }
             } else {
@@ -895,10 +1021,16 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
                         live.gameResult = resolved;
                         live.badgeresult = resolved;
                         live.badgeResult = resolved;
-                        lastCelebratedWinnerCache.set(eventId, {
+                        const celebratedObj = {
                           label: resolved,
                           roundId,
                           declaredAt: Date.now(),
+                        };
+                        lastCelebratedWinnerCache.set(eventId, celebratedObj);
+                        broadcastCasinoStateToCluster(eventId, {
+                          merged: live,
+                          celebrated: celebratedObj,
+                          urgent: true,
                         });
                       }
                     }
@@ -907,14 +1039,27 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
                 .catch(() => {});
             }
           }
+
+          broadcastCasinoStateToCluster(eventId, {
+            merged,
+            latestResult: syncLatestResult,
+            history: syncHistory,
+            celebrated: syncCelebrated,
+            urgent: Boolean(isRoundReset || syncLatestResult),
+          });
         } catch (err) {
           console.warn("Casino packet parse error:", err.message);
         }
       };
 
-    // Await actual socket connection (up to 3 seconds)
-    for (let i = 0; i < 30; i++) {
+    // Await actual socket connection (up to 2.5 seconds) and notify Cluster Primary
+    for (let i = 0; i < 25; i++) {
       if (getActiveCasinoSocket()) {
+        if (process.env.CLUSTER_MANAGED === "1" && typeof process.send === "function") {
+          try {
+            process.send({ type: "LEADER_SOCKETS_READY" });
+          } catch (e) {}
+        }
         break;
       }
       await new Promise((r) => setTimeout(r, 100));
@@ -926,23 +1071,35 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
   return getActiveCasinoSocket();
 }
 
-// Pre-connect casino socket
-setTimeout(() => {
-  ensureNiceCasinoSocket().catch(() => {});
+// Pre-connect casino socket (only on standalone or cluster socket leader)
+const preconnectTimer = setTimeout(() => {
+  if (process.env.CLUSTER_MANAGED !== "1" || isCasinoSocketLeader) {
+    ensureNiceCasinoSocket().catch(() => {});
+  }
 }, 1000);
+preconnectTimer.unref?.();
 
 export async function getScrapedCasinoLiveOdds(gameId) {
   const gId = String(gameId);
+  const wasSubscribed = activeCasinoSubscribers.has(gId);
   activeCasinoSubscribers.add(gId);
-  let anyConnected = false;
-  for (const sock of getCasinoSockets()) {
-    if (sock && sock.connected) {
-      sock.emit("SCSN", { eventId: gId });
-      anyConnected = true;
-    }
+  if (process.env.CLUSTER_MANAGED === "1" && !isCasinoSocketLeader && !wasSubscribed && typeof process.send === "function") {
+    try {
+      process.send({ type: "CASINO_SUBSCRIBE", eventId: gId });
+    } catch (e) {}
   }
-  if (!anyConnected) {
-    ensureNiceCasinoSocket().catch(() => {});
+
+  if (isCasinoSocketLeader) {
+    let anyConnected = false;
+    for (const sock of getCasinoSockets()) {
+      if (sock && sock.connected) {
+        sock.emit("SCSN", { eventId: gId });
+        anyConnected = true;
+      }
+    }
+    if (!anyConnected) {
+      ensureNiceCasinoSocket().catch(() => {});
+    }
   }
 
   // If cache is empty, wait up to 400ms for incoming socket packet
@@ -958,7 +1115,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
   const now = Date.now();
   const timeSinceLastUpdate = now - (cached?.lastUpdated || 0);
 
-  if (cached && timeSinceLastUpdate > 15000) {
+  if (isCasinoSocketLeader && cached && timeSinceLastUpdate > 15000) {
     // Force reconnect socket with fresh token if silent for > 15 seconds
     ensureNiceCasinoSocket(true).catch(() => {});
   }
@@ -1188,8 +1345,7 @@ export async function getDedicatedCasinoResult(gameId) {
   };
 }
 
-export async function getCasinoTableList(id = 110) {
-  return telemetry.deduplicateOrFetch(`casino_tables_${id}`, 2500, async () => {
+async function _fetchCasinoTableListUncached(id = 110) {
     try {
       const result = await proxyRequest(
         "/api/exchange/navigations/casino/casinoTableList",
@@ -1249,6 +1405,19 @@ export async function getCasinoTableList(id = 110) {
       { eventId: "99.0006", eventName: "INA MINA DIKA", companyName: "UNIVERSE" },
     ];
     return { success: true, statusCode: 200, data: fallbackList };
-  });
+}
+
+distributor.registerStreamFactory("casino_tables_", (key) => {
+  const id = Number(key.replace("casino_tables_", "")) || 110;
+  return () => _fetchCasinoTableListUncached(id);
+});
+
+export async function getCasinoTableList(id = 110) {
+  return telemetry.deduplicateOrFetch(
+    `casino_tables_${id}`,
+    2500,
+    () => _fetchCasinoTableListUncached(id),
+    { streamIntervalMs: 2500 },
+  );
 }
 

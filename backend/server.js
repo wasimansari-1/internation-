@@ -32,7 +32,13 @@ const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, "..");
 
 const app = express();
+app.disable("x-powered-by");
 const PORT = process.env.PORT || 5001;
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 
 // Enterprise Strict Dynamic CORS Lockdown (Protects against unauthorized domain scraping & reselling)
 app.use(
@@ -107,6 +113,10 @@ app.use((req, res, next) => {
       category,
       status: res.statusCode,
       latencyMs: Date.now() - start,
+      clientIp: req.clientIp || "",
+      partnerName: req.partner?.partnerName || "",
+      domain: req.headers["origin"] || req.headers["referer"] || req.headers["host"] || "",
+      authMethod: req.authMethod || "",
     });
   });
 
@@ -123,14 +133,23 @@ app.use(ipWhitelistGuard);
 // Client Platform Operator Authentication Endpoints
 // Credentials: Id: Igwasim, Password: Asdf123 (Verified strictly on server)
 // =========================================================================
-app.post("/api/auth/client-login", (req, res) => {
+app.post("/api/auth/client-login", async (req, res) => {
   try {
+    const clientIp = req.clientIp || securityService.extractRealClientIp(req);
+    if (!(await securityService.checkLoginRateLimit(clientIp))) {
+      return res.status(429).json({
+        success: false,
+        error: "Too many failed login attempts. Try again in 15 minutes.",
+      });
+    }
     const { username, id, password } = req.body || {};
     const user = username || id || "";
     const result = securityService.loginClientUser(user, password);
     if (!result.success) {
+      await securityService.recordLoginFailure(clientIp);
       return res.status(401).json(result);
     }
+    await securityService.clearLoginFailures(clientIp);
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -153,12 +172,15 @@ app.post("/api/auth/client-logout", (req, res) => {
   return res.json({ success: true, message: "Logged out successfully" });
 });
 
-// Live Tester Runner (For Docs and Partner endpoint sandbox)
+// Live Tester Runner (Restricted to authenticated operator / whitelisted partner & internal exchange paths only)
 app.post("/api/tester/run", async (req, res) => {
   try {
     const { endpoint, payload, method } = req.body || {};
-    if (!endpoint) {
+    if (!endpoint || typeof endpoint !== "string") {
       return res.status(400).json({ error: "Missing endpoint" });
+    }
+    if (!endpoint.startsWith("/api/") || endpoint.includes("..") || endpoint.includes("://")) {
+      return res.status(400).json({ error: "Invalid upstream endpoint path" });
     }
     const result = await proxyRequest(endpoint, payload || {}, method || "POST");
     return res.status(result.statusCode || 200).json(result.data || result);
@@ -324,6 +346,17 @@ app.post("/api/evolution/seamless/credit", (req, res) => {
   });
 });
 
+// Public health check endpoint for Nginx / Cluster / Zero-Downtime Rolling Deploy
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    status: "online",
+    pid: process.pid,
+    workerId: process.env.CLUSTER_WORKER_ID || "single",
+    uptimeSeconds: Math.floor(process.uptime()),
+  });
+});
+
 // Public Configuration Endpoint (exposes non-sensitive UI settings such as stealth contact mode)
 app.get("/api/public/config", (req, res) => {
   res.json({
@@ -422,9 +455,62 @@ app.get("*", (req, res, next) => {
 });
 
 if (!process.env.VERCEL) {
-  const server = app.listen(PORT, "0.0.0.0", () => {
-    console.log(`🚀 Modular Backend Server running on http://0.0.0.0:${PORT}`);
+  const isClusterWorker = process.env.CLUSTER_MANAGED === "1";
+  const isL4Cluster = process.env.CLUSTER_L4_MODE === "1";
+  const bindHost = isClusterWorker && !isL4Cluster ? "127.0.0.1" : "0.0.0.0";
+  const bindPort = isClusterWorker && !isL4Cluster ? Number(process.env.CLUSTER_WORKER_PORT || 0) : PORT;
+
+  const server =
+    isClusterWorker && !isL4Cluster
+      ? app.listen({ port: bindPort, host: bindHost, exclusive: true }, onListening)
+      : app.listen(bindPort, bindHost, onListening);
+
+  function onListening() {
+    const actualPort = server.address()?.port || bindPort;
+    const workerTag = process.env.CLUSTER_WORKER_ID
+      ? ` [Worker #${process.env.CLUSTER_WORKER_ID} | PID ${process.pid} | :${actualPort}]`
+      : ` [PID ${process.pid}]`;
+    console.log(`🚀 Modular Backend Server running on http://${bindHost}:${actualPort}${workerTag}`);
+    if (typeof process.send === "function") {
+      try {
+        process.send({
+          type: "WORKER_READY",
+          workerId: process.env.CLUSTER_WORKER_ID || null,
+          pid: process.pid,
+          port: actualPort,
+        });
+        if (!isClusterWorker) {
+          process.send("ready");
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Nginx reverse-proxy keepalive compatibility (prevents upstream 502 resets)
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
+
+  let isShuttingDown = false;
+  const gracefulClose = () => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    server.close(() => {
+      process.exit(0);
+    });
+    const forceExitTimer = setTimeout(() => {
+      process.exit(0);
+    }, 8000);
+    forceExitTimer.unref?.();
+  };
+
+  process.on("message", (msg) => {
+    if (msg === "shutdown" || (msg && msg.type === "GRACEFUL_SHUTDOWN")) {
+      gracefulClose();
+    }
   });
+
+  process.on("SIGTERM", gracefulClose);
+  process.on("SIGINT", gracefulClose);
 }
 
 export default app;

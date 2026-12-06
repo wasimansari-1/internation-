@@ -2,6 +2,7 @@ import axios from "axios";
 import https from "https";
 import { getDemoToken, getStartexchToken, getCbtfToken, getAsstarplayToken, proxyRequest } from "./authService.js";
 import { httpsAgent } from "../config/hosts.js";
+import { distributor } from "./distributorService.js";
 
 // Clean native HTTPS agent for CDN edges without custom static IP overriding
 export const nativeHttpsAgent = new https.Agent({ keepAlive: true });
@@ -96,6 +97,22 @@ export const fetchSportsWatchLink = async (
   const streamId = await resolveBetfairStreamId(rawId, sportId);
   const cacheKey = String(streamId || rawId);
 
+  if (!forceRefresh) {
+    return distributor.fetchOrDistribute(
+      `sports_watch:${cacheKey}`,
+      45000,
+      () => _fetchSportsWatchLinkUncached(streamId, cacheKey, clientIp, false),
+    );
+  }
+  return _fetchSportsWatchLinkUncached(streamId, cacheKey, clientIp, true);
+};
+
+async function _fetchSportsWatchLinkUncached(
+  streamId,
+  cacheKey,
+  clientIp = "",
+  forceRefresh = false,
+) {
   if (!forceRefresh && sportsStreamCache.has(cacheKey)) {
     const cached = sportsStreamCache.get(cacheKey);
     if (Date.now() < cached.expiresAt && cached.url) {
@@ -197,7 +214,7 @@ export const fetchSportsWatchLink = async (
     sportsStreamCache.set(cacheKey, entry);
   }
   return entry;
-};
+}
 
 // Robust multi-path fetcher for provider stream page (handles AWS CloudFront WAF bypass)
 export async function fetchStreamPageContent(watchUrl, origin) {

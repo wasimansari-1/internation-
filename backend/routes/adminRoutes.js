@@ -10,15 +10,24 @@ const router = express.Router();
 // 1. Admin Authentication Endpoints (OAuth / Credentials Guard)
 // Credentials: Id: Igwasim, Password: Asdf123
 // =========================================================================
-router.post("/auth/login", (req, res) => {
+router.post("/auth/login", async (req, res) => {
   try {
+    const clientIp = req.clientIp || securityService.extractRealClientIp(req);
+    if (!(await securityService.checkLoginRateLimit(clientIp))) {
+      return res.status(429).json({
+        success: false,
+        error: "Too many failed login attempts. Try again in 15 minutes.",
+      });
+    }
     const { username, id, password } = req.body || {};
     const adminUser = username || id || "";
     const result = securityService.loginAdmin(adminUser, password);
 
     if (!result.success) {
+      await securityService.recordLoginFailure(clientIp);
       return res.status(401).json(result);
     }
+    await securityService.clearLoginFailures(clientIp);
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -180,6 +189,15 @@ router.get("/metrics", (req, res) => {
   try {
     const data = telemetry.getMetrics();
     return res.json(data);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get("/load-analytics", async (req, res) => {
+  try {
+    const analytics = await telemetry.getLoadAnalytics();
+    return res.json(analytics);
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }

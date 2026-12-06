@@ -1,6 +1,7 @@
 import express from "express";
 import { proxyRequest } from "../services/authService.js";
 import { telemetry } from "../services/telemetryService.js";
+import { distributor } from "../services/distributorService.js";
 import {
   getLiveScoreData,
   getLiveRatesForEvent,
@@ -77,10 +78,29 @@ router.get("/list", handleSportsCatalog);
 // Persistent memory cache for sports event catalog to prevent empty responses during upstream blips
 let cachedAllEvents = [];
 
+distributor.registerStreamFactory("sports_all_events", () => () =>
+  proxyRequest("/api/exchange/market/matchodds/allEventsList"),
+);
+
+distributor.registerStreamFactory("sports_markets:", (key) => {
+  const parts = key.split(":");
+  const sId = parts[1] || "4";
+  const eId = parts[2] || "";
+  return () =>
+    proxyRequest("/api/exchange/markets/getMarketsEventList", {
+      eventId: String(eId),
+      sportId: String(sId),
+      key: "2",
+    });
+});
+
 async function handleEvents(req, res) {
-  const result = await telemetry.deduplicateOrFetch("sports_all_events", 2500, async () => {
-    return proxyRequest("/api/exchange/market/matchodds/allEventsList");
-  });
+  const result = await telemetry.deduplicateOrFetch(
+    "sports_all_events",
+    2500,
+    () => proxyRequest("/api/exchange/market/matchodds/allEventsList"),
+    { streamIntervalMs: 2000 },
+  );
 
   let allRaw = [];
   if (result && result.success) {
@@ -189,11 +209,17 @@ async function getEventMarketsHandler(req, res) {
   }
 
   const [result, liveRates] = await Promise.all([
-    proxyRequest("/api/exchange/markets/getMarketsEventList", {
-      eventId: String(eventId),
-      sportId: String(sportId),
-      key: "2",
-    }),
+    telemetry.deduplicateOrFetch(
+      `sports_markets:${sportId}:${eventId}`,
+      1200,
+      () =>
+        proxyRequest("/api/exchange/markets/getMarketsEventList", {
+          eventId: String(eventId),
+          sportId: String(sportId),
+          key: "2",
+        }),
+      { streamIntervalMs: 1200 },
+    ),
     getLiveRatesForEvent(eventId, sportId).catch(() => null),
   ]);
 
@@ -837,7 +863,9 @@ router.get("/live-rates/:eventId", async (req, res) => {
 // Global exchange ticker news
 router.get("/news", async (req, res) => {
   try {
-    const result = await proxyRequest("/api/exchange/news/exchangeNews", {});
+    const result = await telemetry.deduplicateOrFetch("sports_global_news", 5000, () =>
+      proxyRequest("/api/exchange/news/exchangeNews", {}),
+    );
     const newsText = typeof result?.data?.data === "string" ? result.data.data : "";
     return res.json({
       success: true,

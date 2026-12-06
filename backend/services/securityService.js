@@ -2,6 +2,12 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { distributor } from "./distributorService.js";
+import {
+  extractTrustedClientIp,
+  isPrivateOrLoopbackIp as _isPrivateOrLoopbackIp,
+  normalizeClientIp,
+} from "./ipExtractor.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,10 +17,86 @@ const SECURITY_LOG_FILE = path.join(CONFIG_DIR, "security_log.json");
 
 // Default Master Encryption Key (Used for Diamond-Grade AES-256 payload encryption)
 const DEFAULT_PAYLOAD_SECRET = process.env.PAYLOAD_SECRET || "univ_sec_7f9c2e4b8a1d0e5f6a3b9c8d7e6f5a4b";
-const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || "admin_auth_sec_89d3a7e4b2c1f0e6a5d4c3b2a1f0e9d8";
+const JWT_SECRET_FILE = path.join(CONFIG_DIR, ".jwt_secret");
+
+function loadOrCreateJwtSecret() {
+  if (process.env.ADMIN_JWT_SECRET) return process.env.ADMIN_JWT_SECRET;
+  try {
+    if (!fs.existsSync(CONFIG_DIR)) fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    if (fs.existsSync(JWT_SECRET_FILE)) {
+      const existing = fs.readFileSync(JWT_SECRET_FILE, "utf8").trim();
+      if (existing.length >= 32) return existing;
+    }
+    const generated = `adm_sec_${crypto.randomBytes(32).toString("hex")}`;
+    try {
+      fs.writeFileSync(JWT_SECRET_FILE, generated, { encoding: "utf8", mode: 0o600, flag: "wx" });
+      return generated;
+    } catch (e) {
+      if (fs.existsSync(JWT_SECRET_FILE)) {
+        const raceVal = fs.readFileSync(JWT_SECRET_FILE, "utf8").trim();
+        if (raceVal.length >= 32) return raceVal;
+      }
+      return generated;
+    }
+  } catch (e) {
+    return "admin_auth_sec_89d3a7e4b2c1f0e6a5d4c3b2a1f0e9d8";
+  }
+}
+
+const ADMIN_JWT_SECRET = loadOrCreateJwtSecret();
 
 // Pre-computed key buffer for zero-overhead AES-256 encryption (<0.02ms per encryption)
 const DEFAULT_PRECOMPUTED_KEY = crypto.createHash("sha256").update(DEFAULT_PAYLOAD_SECRET).digest();
+const SECRET_KEY_CACHE = new Map();
+
+function getCachedAesKey(secret) {
+  if (!secret || secret === DEFAULT_PAYLOAD_SECRET) return DEFAULT_PRECOMPUTED_KEY;
+  let key = SECRET_KEY_CACHE.get(secret);
+  if (!key) {
+    if (SECRET_KEY_CACHE.size > 256) SECRET_KEY_CACHE.clear();
+    key = crypto.createHash("sha256").update(secret).digest();
+    SECRET_KEY_CACHE.set(secret, key);
+  }
+  return key;
+}
+
+function signStatelessToken(prefix, payloadObj) {
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj)).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", ADMIN_JWT_SECRET)
+    .update(`${prefix}.${payloadB64}`)
+    .digest("base64url");
+  return `${prefix}${payloadB64}.${sig}`;
+}
+
+function verifyStatelessToken(cleanToken, prefix) {
+  if (!cleanToken || !cleanToken.startsWith(prefix)) return null;
+  const rest = cleanToken.slice(prefix.length);
+  const dotIdx = rest.indexOf(".");
+  if (dotIdx <= 0) return null;
+  const payloadB64 = rest.slice(0, dotIdx);
+  const sig = rest.slice(dotIdx + 1);
+  if (!payloadB64 || !sig) return null;
+
+  const expectedSig = crypto
+    .createHmac("sha256", ADMIN_JWT_SECRET)
+    .update(`${prefix}.${payloadB64}`)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+    if (!parsed || typeof parsed.exp !== "number" || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
 
 // Authorized Admin & Client Credentials
 export const ADMIN_CREDENTIALS = {
@@ -69,8 +151,93 @@ class SecurityService {
     // High-performance Sliding Window Rate Limiter
     this.rateLimiterWindowMs = 60000; // 1-minute window
     this.ipRateLimits = new Map(); // ip -> { count: number, resetAt: number }
+    this.loginFailures = new Map(); // ip -> { count: number, resetAt: number }
+    this.revokedTokens = new Map(); // token -> expiresAt
+    this.lastWhitelistMtimeMs = 0;
 
     this.initStorage();
+    this.setupClusterSync();
+  }
+
+  setupClusterSync() {
+    if (process.env.VERCEL) return;
+
+    // Prune expired rate-limit entries & revoked tokens periodically (prevents RAM growth)
+    const cleanupTimer = setInterval(() => {
+      const now = Date.now();
+      for (const [ip, rec] of this.ipRateLimits.entries()) {
+        if (now > rec.resetAt) this.ipRateLimits.delete(ip);
+      }
+      for (const [ip, rec] of this.loginFailures.entries()) {
+        if (now > rec.resetAt) this.loginFailures.delete(ip);
+      }
+      for (const [tok, exp] of this.revokedTokens.entries()) {
+        if (now > exp) this.revokedTokens.delete(tok);
+      }
+      this.reloadWhitelistIfChanged();
+    }, 5000);
+    cleanupTimer.unref?.();
+
+    if (typeof process.on === "function") {
+      process.on("message", (msg) => {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "WHITELIST_RELOAD") {
+          this.reloadWhitelistFromDisk(true);
+        } else if (msg.type === "SECURITY_REVOKE_TOKEN" && msg.token) {
+          this.revokedTokens.set(msg.token, msg.expiresAt || Date.now() + 7 * 24 * 60 * 60 * 1000);
+          this.adminSessions.delete(msg.token);
+          this.clientSessions.delete(msg.token);
+        }
+      });
+    }
+  }
+
+  reloadWhitelistIfChanged() {
+    try {
+      if (!fs.existsSync(WHITELIST_FILE)) return;
+      const stat = fs.statSync(WHITELIST_FILE);
+      if (stat.mtimeMs && stat.mtimeMs !== this.lastWhitelistMtimeMs) {
+        this.reloadWhitelistFromDisk(true);
+      }
+    } catch (e) {}
+  }
+
+  reloadWhitelistFromDisk(preserveRuntimeCounters = false) {
+    try {
+      if (!fs.existsSync(WHITELIST_FILE)) return;
+      const stat = fs.statSync(WHITELIST_FILE);
+      const raw = fs.readFileSync(WHITELIST_FILE, "utf-8");
+      const parsed = JSON.parse(raw);
+
+      if (Array.isArray(parsed.whitelist)) {
+        const nextMap = new Map();
+        for (const item of parsed.whitelist) {
+          const prev = preserveRuntimeCounters ? this.whitelist.get(item.ip) : null;
+          nextMap.set(item.ip, prev ? { ...item, totalHits: Math.max(item.totalHits || 0, prev.totalHits || 0), lastHit: prev.lastHit || item.lastHit } : item);
+        }
+        this.whitelist = nextMap;
+      }
+      if (parsed.firewallConfig) {
+        this.firewallConfig = { ...this.firewallConfig, ...parsed.firewallConfig };
+      }
+      if (parsed.resultsScoreboardConfig) {
+        this.resultsScoreboardConfig = {
+          allowDirectUrlHits:
+            parsed.resultsScoreboardConfig.allowDirectUrlHits !== undefined
+              ? Boolean(parsed.resultsScoreboardConfig.allowDirectUrlHits)
+              : true,
+          allowedDomains: Array.isArray(parsed.resultsScoreboardConfig.allowedDomains)
+            ? parsed.resultsScoreboardConfig.allowedDomains
+            : ["aura.igambli.com", "igambli.com", "stream.chimneysolutions.info", "chimneysolutions.info", "localhost"],
+          allowedIps: Array.isArray(parsed.resultsScoreboardConfig.allowedIps)
+            ? parsed.resultsScoreboardConfig.allowedIps
+            : ["187.127.98.247", "187.127.119.222", "187.127.119.224"],
+        };
+      }
+      this.lastWhitelistMtimeMs = stat.mtimeMs || Date.now();
+    } catch (e) {
+      console.warn("[SecurityService] Failed to reload whitelist:", e.message);
+    }
   }
 
   initStorage() {
@@ -80,30 +247,7 @@ class SecurityService {
       }
 
       if (fs.existsSync(WHITELIST_FILE)) {
-        const raw = fs.readFileSync(WHITELIST_FILE, "utf-8");
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.whitelist)) {
-          for (const item of parsed.whitelist) {
-            this.whitelist.set(item.ip, item);
-          }
-        }
-        if (parsed.firewallConfig) {
-          this.firewallConfig = { ...this.firewallConfig, ...parsed.firewallConfig };
-        }
-        if (parsed.resultsScoreboardConfig) {
-          this.resultsScoreboardConfig = {
-            allowDirectUrlHits:
-              parsed.resultsScoreboardConfig.allowDirectUrlHits !== undefined
-                ? Boolean(parsed.resultsScoreboardConfig.allowDirectUrlHits)
-                : true,
-            allowedDomains: Array.isArray(parsed.resultsScoreboardConfig.allowedDomains)
-              ? parsed.resultsScoreboardConfig.allowedDomains
-              : ["aura.igambli.com", "igambli.com", "stream.chimneysolutions.info", "chimneysolutions.info", "localhost"],
-            allowedIps: Array.isArray(parsed.resultsScoreboardConfig.allowedIps)
-              ? parsed.resultsScoreboardConfig.allowedIps
-              : ["187.127.98.247", "187.127.119.222", "187.127.119.224"],
-          };
-        }
+        this.reloadWhitelistFromDisk(false);
       } else {
         // Seed default safe IPs (Localhost & internal gateway)
         const defaultEntries = [
@@ -166,68 +310,36 @@ class SecurityService {
         resultsScoreboardConfig: this.resultsScoreboardConfig,
         whitelist: Array.from(this.whitelist.values()),
       };
-      fs.writeFileSync(WHITELIST_FILE, JSON.stringify(data, null, 2), "utf-8");
+      const tmpFile = `${WHITELIST_FILE}.tmp.${process.pid}`;
+      fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), "utf-8");
+      fs.renameSync(tmpFile, WHITELIST_FILE);
+      try {
+        this.lastWhitelistMtimeMs = fs.statSync(WHITELIST_FILE).mtimeMs;
+      } catch (e) {}
+      if (typeof process.send === "function") {
+        try {
+          process.send({ type: "WHITELIST_RELOAD" });
+        } catch (e) {}
+      }
     } catch (e) {
       console.error("[SecurityService] Failed to save whitelist to disk:", e.message);
     }
   }
 
+  isPrivateOrLoopbackIp(ip = "") {
+    return _isPrivateOrLoopbackIp(ip);
+  }
+
   /**
    * Anti-Spoofing True Client IP Extraction
-   * Defends against 10 Lakh forged headers where attackers try to fake X-Forwarded-For: 127.0.0.1
+   * Defends against forged X-Forwarded-For / CF-Connecting-IP headers
    */
   extractRealClientIp(req) {
-    // 1. Direct TCP socket address
-    const directSocketIp =
-      req.socket?.remoteAddress ||
-      req.connection?.remoteAddress ||
-      req.connection?.socket?.remoteAddress ||
-      "";
-
-    const cleanDirect = this.normalizeIp(directSocketIp);
-
-    // 2. Check if request came through trusted local reverse proxy or Cloudflare
-    const isDirectLocal =
-      cleanDirect === "127.0.0.1" ||
-      cleanDirect === "::1" ||
-      cleanDirect === "::ffff:127.0.0.1" ||
-      cleanDirect.startsWith("10.") ||
-      cleanDirect.startsWith("192.168.") ||
-      cleanDirect.startsWith("172.16.");
-
-    // If request is from external internet, directSocketIp is the ground truth
-    if (!isDirectLocal && directSocketIp) {
-      return cleanDirect;
-    }
-
-    // If behind a trusted local proxy, check Cloudflare or forwarded headers
-    const cfIp = req.headers["cf-connecting-ip"];
-    if (cfIp) return this.normalizeIp(String(cfIp).trim());
-
-    const trueClientIp = req.headers["true-client-ip"];
-    if (trueClientIp) return this.normalizeIp(String(trueClientIp).trim());
-
-    const xRealIp = req.headers["x-real-ip"];
-    if (xRealIp) return this.normalizeIp(String(xRealIp).trim());
-
-    const xForwardedFor = req.headers["x-forwarded-for"];
-    if (xForwardedFor) {
-      // In a proxy chain (client, proxy1, proxy2), the leftmost IP is the genuine client
-      const parts = String(xForwardedFor).split(",");
-      const leftmost = parts[0]?.trim();
-      if (leftmost) return this.normalizeIp(leftmost);
-    }
-
-    return cleanDirect || "127.0.0.1";
+    return extractTrustedClientIp(req);
   }
 
   normalizeIp(ip) {
-    if (!ip) return "";
-    let clean = String(ip).trim();
-    if (clean.startsWith("::ffff:")) {
-      clean = clean.substring(7);
-    }
-    return clean;
+    return normalizeClientIp(ip);
   }
 
   /**
@@ -244,6 +356,10 @@ class SecurityService {
     if (!cleanDomain) return;
 
     if (!this.activeDomains.has(cleanDomain)) {
+      if (this.activeDomains.size >= 500) {
+        const oldestKey = this.activeDomains.keys().next().value;
+        if (oldestKey) this.activeDomains.delete(oldestKey);
+      }
       this.activeDomains.set(cleanDomain, {
         domain: cleanDomain,
         totalRequests: 0,
@@ -259,7 +375,7 @@ class SecurityService {
     if (isAllowed) rec.whitelistedHits++;
     else rec.blockedHits++;
     rec.lastActive = new Date().toISOString();
-    if (clientIp) rec.clientIps.add(clientIp);
+    if (clientIp && rec.clientIps.size < 25) rec.clientIps.add(clientIp);
   }
 
   /**
@@ -267,12 +383,13 @@ class SecurityService {
    */
   recordBlockedAttempt({ clientIp, method, path, domain, userAgent, reason }) {
     this.stats.totalBlocked++;
-    this.stats.lastAttackTime = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    this.stats.lastAttackTime = nowIso;
 
     const event = {
       id: `blk_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      time: new Date().toISOString(),
-      displayTime: new Date().toLocaleTimeString(),
+      time: nowIso,
+      displayTime: nowIso.slice(11, 19),
       ip: clientIp,
       method: method || "GET",
       path: path || "/",
@@ -312,8 +429,19 @@ class SecurityService {
       }
     }
 
-    // 1. Check IP Whitelist Direct Match
+    // 1. Check IP Whitelist Direct Match (or explicit BLOCKED status)
     const ipEntry = this.whitelist.get(clientIp);
+    if (ipEntry && ipEntry.status === "BLOCKED") {
+      this.recordBlockedAttempt({
+        clientIp,
+        method: req.method,
+        path: req.originalUrl || req.url,
+        domain: origin || host || "direct",
+        userAgent: req.headers["user-agent"],
+        reason: "EXPLICITLY_BLOCKED_IP",
+      });
+      return { authorized: false, clientIp, reason: "IP address is explicitly blocked." };
+    }
     if (ipEntry && ipEntry.status === "ACTIVE") {
       ipEntry.totalHits = (ipEntry.totalHits || 0) + 1;
       ipEntry.lastHit = new Date().toISOString();
@@ -338,8 +466,24 @@ class SecurityService {
       }
     }
 
-    // 2.5 Check Whitelisted Partner Domain (Origin or Referer) for Genuine Browser Traffic
-    if (this.isDomainAllowed(origin) || this.isDomainAllowed(req.headers["referer"])) {
+    // 2.5 Domain headers NEVER unlock raw JSON APIs (odds, markets, events, watch-link, tester) in Strict Mode.
+    // However, browser-embedded stream iframe players & HLS/WebRTC media segments loaded on whitelisted domains ARE allowed!
+    const reqPath = (req.path || "").toLowerCase();
+    const isBrowserStreamEmbed =
+      reqPath.includes("/stream-proxy/") ||
+      reqPath.includes("/sports-tv-proxy/") ||
+      reqPath.startsWith("/api/stream/hls/") ||
+      reqPath.startsWith("/api/stream/ltve-fetch-proxy") ||
+      reqPath.startsWith("/api/direct-stream/casino/player/") ||
+      reqPath.startsWith("/api/direct-stream/sports/player/") ||
+      reqPath.startsWith("/api/direct-stream/sports/radar/") ||
+      reqPath.startsWith("/api/relay/route/") ||
+      reqPath.startsWith("/w/");
+
+    if (
+      (!this.firewallConfig.strictMode || isBrowserStreamEmbed) &&
+      (this.isDomainAllowed(origin) || this.isDomainAllowed(req.headers["referer"]))
+    ) {
       const ua = String(req.headers["user-agent"] || "").toLowerCase();
       const isScriptScraper =
         ua.includes("curl") ||
@@ -348,9 +492,11 @@ class SecurityService {
         ua.includes("go-http-client") ||
         ua.includes("aiohttp") ||
         ua.includes("httpclient") ||
+        ua.includes("axios") ||
+        ua.includes("node-fetch") ||
+        ua.includes("undici") ||
         !ua;
 
-      // Reject non-browser automated CLI scrapers faking Origin headers
       if (!isScriptScraper) {
         this.recordDomainHit(origin || req.headers["referer"] || host, clientIp, true);
         this.stats.totalPassed++;
@@ -625,11 +771,10 @@ class SecurityService {
       return true;
     }
 
-    // 2. Check Whitelisted Domain (Origin or Referer) for real browser traffic
+    // 2. Check Whitelisted Domain (Origin or Referer) for genuine browser scoreboard/result embeds only
     const origin = req.headers["origin"] || "";
     const referer = req.headers["referer"] || "";
     if (this.isDomainAllowed(origin) || this.isDomainAllowed(referer)) {
-      // Anti-spoofing: reject non-browser CLI scrapers (curl/python) faking Origin unless IP is whitelisted
       const ua = String(req.headers["user-agent"] || "").toLowerCase();
       const isScriptScraper =
         ua.includes("curl") ||
@@ -638,6 +783,10 @@ class SecurityService {
         ua.includes("go-http-client") ||
         ua.includes("aiohttp") ||
         ua.includes("httpclient") ||
+        ua.includes("axios") ||
+        ua.includes("node-fetch") ||
+        ua.includes("undici") ||
+        ua.includes("wget") ||
         !ua;
 
       if (isScriptScraper) {
@@ -659,11 +808,15 @@ class SecurityService {
       }
     }
 
-    // 4. Check API Key
+    // 4. Check API Key (STRICT: must match whitelisted IP or wildcard)
     const apiKey = req.headers["x-api-key"] || req.query?.apiKey;
     if (apiKey) {
       for (const entry of this.whitelist.values()) {
-        if (entry.apiKey === apiKey && entry.status === "ACTIVE") {
+        if (
+          entry.apiKey === apiKey &&
+          entry.status === "ACTIVE" &&
+          (!entry.ip || entry.ip === "*" || entry.ip === clientIp)
+        ) {
           return true;
         }
       }
@@ -680,7 +833,7 @@ class SecurityService {
   encryptPayload(plainObj, secret = DEFAULT_PAYLOAD_SECRET) {
     try {
       const jsonStr = typeof plainObj === "string" ? plainObj : JSON.stringify(plainObj);
-      const key = secret === DEFAULT_PAYLOAD_SECRET ? DEFAULT_PRECOMPUTED_KEY : crypto.createHash("sha256").update(secret).digest();
+      const key = getCachedAesKey(secret);
       const iv = crypto.randomBytes(16);
       const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 
@@ -708,7 +861,7 @@ class SecurityService {
       if (!encryptedObj || !encryptedObj.data || !encryptedObj.salt) {
         return encryptedObj;
       }
-      const key = crypto.createHash("sha256").update(secret).digest();
+      const key = getCachedAesKey(secret);
       const iv = Buffer.from(encryptedObj.salt, "hex");
       const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
 
@@ -718,6 +871,62 @@ class SecurityService {
       return JSON.parse(decrypted);
     } catch (err) {
       throw new Error(`Decryption failed: ${err.message}`);
+    }
+  }
+
+  isScopeAllowed(scope = "ALL", reqPath = "/") {
+    const s = String(scope || "ALL").toUpperCase();
+    if (s === "ALL") return true;
+    const p = String(reqPath || "").toLowerCase();
+    if (s === "SPORTS") return p.startsWith("/api/sports") || p.startsWith("/ori/api/sports") || p.startsWith("/api/media");
+    if (s === "CASINO") return p.startsWith("/api/casino") || p.startsWith("/api/wingo");
+    if (s === "STREAM") return p.startsWith("/api/stream") || p.startsWith("/api/direct-stream") || p.startsWith("/w/") || p.startsWith("/api/relay");
+    if (s === "RESULTS") return p.includes("/score") || p.includes("/result") || p.includes("/scoreboard-frame");
+    return false;
+  }
+
+  async checkLoginRateLimit(clientIp) {
+    if (!clientIp || this.isPrivateOrLoopbackIp(clientIp)) return true;
+    if (distributor?.redisConnected && distributor.redis) {
+      try {
+        const val = await distributor.redis.get(`univ:login_fail:v1:${clientIp}`);
+        if (val && parseInt(val, 10) >= 8) return false;
+      } catch (e) {}
+    }
+    const now = Date.now();
+    const rec = this.loginFailures.get(clientIp);
+    if (!rec || now > rec.resetAt) return true;
+    return rec.count < 8;
+  }
+
+  async recordLoginFailure(clientIp) {
+    if (!clientIp || this.isPrivateOrLoopbackIp(clientIp)) return;
+    if (distributor?.redisConnected && distributor.redis) {
+      try {
+        const key = `univ:login_fail:v1:${clientIp}`;
+        const count = await distributor.redis.incr(key);
+        if (count === 1) {
+          await distributor.redis.pexpire(key, 15 * 60 * 1000);
+        }
+      } catch (e) {}
+    }
+    const now = Date.now();
+    let rec = this.loginFailures.get(clientIp);
+    if (!rec || now > rec.resetAt) {
+      rec = { count: 1, resetAt: now + 15 * 60 * 1000 };
+      this.loginFailures.set(clientIp, rec);
+      return;
+    }
+    rec.count++;
+  }
+
+  async clearLoginFailures(clientIp) {
+    if (!clientIp) return;
+    this.loginFailures.delete(clientIp);
+    if (distributor?.redisConnected && distributor.redis) {
+      try {
+        await distributor.redis.del(`univ:login_fail:v1:${clientIp}`);
+      } catch (e) {}
     }
   }
 
@@ -733,13 +942,21 @@ class SecurityService {
       return { success: false, error: "Invalid Admin ID or Password" };
     }
 
-    const token = `adm_${crypto.randomBytes(24).toString("hex")}`;
+    const now = Date.now();
+    const expiresAt = now + 24 * 60 * 60 * 1000; // 24 hours
+    const token = signStatelessToken("adm_", {
+      u: ADMIN_CREDENTIALS.id,
+      r: "SuperAdmin",
+      iat: now,
+      exp: expiresAt,
+      jti: crypto.randomBytes(8).toString("hex"),
+    });
     const session = {
       token,
       username: ADMIN_CREDENTIALS.id,
       role: "SuperAdmin",
-      createdAt: Date.now(),
-      expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+      createdAt: now,
+      expiresAt,
     };
 
     this.adminSessions.set(token, session);
@@ -756,6 +973,9 @@ class SecurityService {
   verifyAdminToken(token) {
     if (!token) return false;
     const cleanToken = String(token).replace(/^Bearer\s+/i, "").trim();
+    if (this.revokedTokens.has(cleanToken)) return false;
+    if (verifyStatelessToken(cleanToken, "adm_")) return true;
+
     const session = this.adminSessions.get(cleanToken);
     if (!session) return false;
 
@@ -769,7 +989,14 @@ class SecurityService {
   logoutAdmin(token) {
     if (!token) return true;
     const cleanToken = String(token).replace(/^Bearer\s+/i, "").trim();
+    const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+    this.revokedTokens.set(cleanToken, expiresAt);
     this.adminSessions.delete(cleanToken);
+    if (typeof process.send === "function") {
+      try {
+        process.send({ type: "SECURITY_REVOKE_TOKEN", token: cleanToken, expiresAt });
+      } catch (e) {}
+    }
     return true;
   }
 
@@ -786,13 +1013,21 @@ class SecurityService {
       return { success: false, error: "Invalid User ID or Password" };
     }
 
-    const token = `clt_${crypto.randomBytes(24).toString("hex")}`;
+    const now = Date.now();
+    const expiresAt = now + 7 * 24 * 60 * 60 * 1000; // 7 days persistent session
+    const token = signStatelessToken("clt_", {
+      u: CLIENT_CREDENTIALS.id,
+      r: "PlatformOperator",
+      iat: now,
+      exp: expiresAt,
+      jti: crypto.randomBytes(8).toString("hex"),
+    });
     const session = {
       token,
       username: CLIENT_CREDENTIALS.id,
       role: "PlatformOperator",
-      createdAt: Date.now(),
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days persistent session
+      createdAt: now,
+      expiresAt,
     };
 
     this.clientSessions.set(token, session);
@@ -809,8 +1044,10 @@ class SecurityService {
   verifyClientToken(token) {
     if (!token) return false;
     const cleanToken = String(token).replace(/^Bearer\s+/i, "").trim();
+    if (this.revokedTokens.has(cleanToken)) return false;
     // Admin token is also valid as a client token
     if (this.verifyAdminToken(cleanToken)) return true;
+    if (verifyStatelessToken(cleanToken, "clt_")) return true;
 
     const session = this.clientSessions.get(cleanToken);
     if (!session) return false;
@@ -825,7 +1062,14 @@ class SecurityService {
   logoutClientUser(token) {
     if (!token) return true;
     const cleanToken = String(token).replace(/^Bearer\s+/i, "").trim();
+    const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+    this.revokedTokens.set(cleanToken, expiresAt);
     this.clientSessions.delete(cleanToken);
+    if (typeof process.send === "function") {
+      try {
+        process.send({ type: "SECURITY_REVOKE_TOKEN", token: cleanToken, expiresAt });
+      } catch (e) {}
+    }
     return true;
   }
 

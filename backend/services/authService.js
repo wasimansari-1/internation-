@@ -1,6 +1,7 @@
 import axios from "axios";
 import { TARGET_BASE, httpsAgent, httpAgent } from "../config/hosts.js";
 import { telemetry } from "./telemetryService.js";
+import { distributor } from "./distributorService.js";
 
 axios.defaults.httpsAgent = httpsAgent;
 axios.defaults.httpAgent = httpAgent;
@@ -24,8 +25,34 @@ const nice444Sessions = NICE444_ACCOUNTS.map((acc) => ({
 let currentNiceAccountIndex = 0;
 let tokenRetryTimer = null;
 
-// Helper to log in a specific Nice444 user session
-async function loginNiceAccount(session) {
+// Helper to log in a specific Nice444 user session (Redis-shared across all 8 workers)
+async function loginNiceAccount(session, forceRefresh = false) {
+  const redisKey = `auth:nice444:${session.userName}`;
+  if (!forceRefresh) {
+    const shared = await distributor.getSharedJson(redisKey);
+    if (shared?.token && Date.now() < (shared.tokenExpiry || 0)) {
+      session.token = shared.token;
+      session.intCasino = shared.intCasino || null;
+      session.userDetail = shared.userDetail || null;
+      session.tokenExpiry = shared.tokenExpiry;
+      return session.token;
+    }
+  }
+
+  const lockKey = `lock:auth:nice444:${session.userName}`;
+  const gotLock = await distributor.acquireLock(lockKey, 8000);
+  if (!gotLock && !forceRefresh) {
+    await new Promise((r) => setTimeout(r, 400));
+    const sharedAfter = await distributor.getSharedJson(redisKey);
+    if (sharedAfter?.token && Date.now() < (sharedAfter.tokenExpiry || 0)) {
+      session.token = sharedAfter.token;
+      session.intCasino = sharedAfter.intCasino || null;
+      session.userDetail = sharedAfter.userDetail || null;
+      session.tokenExpiry = sharedAfter.tokenExpiry;
+      return session.token;
+    }
+  }
+
   try {
     const res = await axios.post(
       `${TARGET_BASE}/app/users/userLogin`,
@@ -51,6 +78,16 @@ async function loginNiceAccount(session) {
       session.userDetail = res.data.data.userDetail || null;
       session.tokenExpiry = Date.now() + 30 * 60 * 1000;
       session.failedAttempts = 0;
+      await distributor.publishAuthSession(
+        redisKey,
+        {
+          token: session.token,
+          intCasino: session.intCasino,
+          userDetail: session.userDetail,
+          tokenExpiry: session.tokenExpiry,
+        },
+        28 * 60 * 1000,
+      );
       telemetry.recordAuthAttempt("nice444", true);
       telemetry.recordUpstreamHit("Nice444", `/app/users/userLogin (${session.userName})`, 200, 180);
       return session.token;
@@ -59,6 +96,8 @@ async function loginNiceAccount(session) {
     session.failedAttempts++;
     console.error(`Error getting Nice444 token for ${session.userName}:`, err.message);
     telemetry.recordAuthAttempt("nice444", false, err.message);
+  } finally {
+    if (gotLock) await distributor.releaseLock(lockKey);
   }
   return null;
 }
@@ -89,8 +128,8 @@ export const getDemoToken = async (forceRefresh = false) => {
     return primary.token;
   }
 
-  // 2. Perform fresh login for primary account
-  const token = await loginNiceAccount(primary);
+  // 2. Perform fresh login for primary account (checks Redis shared session first)
+  const token = await loginNiceAccount(primary, forceRefresh);
   if (token) {
     return token;
   }
@@ -99,7 +138,7 @@ export const getDemoToken = async (forceRefresh = false) => {
   if (!forceRefresh && secondary.token && Date.now() < secondary.tokenExpiry) {
     return secondary.token;
   }
-  const fallbackToken = await loginNiceAccount(secondary);
+  const fallbackToken = await loginNiceAccount(secondary, forceRefresh);
   if (fallbackToken) {
     return fallbackToken;
   }
@@ -204,6 +243,28 @@ async function loginStartexchAccount(session, forceRefresh = false) {
   }
 
   session.loginPromise = (async () => {
+    const redisKey = `auth:startexch:${session.userName}`;
+    if (!forceRefresh) {
+      const shared = await distributor.getSharedJson(redisKey);
+      if (shared?.token && Date.now() < (shared.tokenExpiry || 0)) {
+        session.token = shared.token;
+        session.tokenExpiry = shared.tokenExpiry;
+        session.lastLoginTime = shared.lastLoginTime || Date.now();
+        return session.token;
+      }
+    }
+    const lockKey = `lock:auth:startexch:${session.userName}`;
+    const gotLock = await distributor.acquireLock(lockKey, 8000);
+    if (!gotLock && !forceRefresh) {
+      await new Promise((r) => setTimeout(r, 400));
+      const sharedAfter = await distributor.getSharedJson(redisKey);
+      if (sharedAfter?.token && Date.now() < (sharedAfter.tokenExpiry || 0)) {
+        session.token = sharedAfter.token;
+        session.tokenExpiry = sharedAfter.tokenExpiry;
+        session.lastLoginTime = sharedAfter.lastLoginTime || Date.now();
+        return session.token;
+      }
+    }
     try {
       const res = await axios.post(
         `${STARTEXCH_BASE}/app/users/userLogin`,
@@ -228,6 +289,15 @@ async function loginStartexchAccount(session, forceRefresh = false) {
         session.lastLoginTime = Date.now();
         session.failedAttempts = 0;
         session.disabledUntil = 0;
+        await distributor.publishAuthSession(
+          redisKey,
+          {
+            token: session.token,
+            tokenExpiry: session.tokenExpiry,
+            lastLoginTime: session.lastLoginTime,
+          },
+          28 * 60 * 1000,
+        );
         telemetry.recordAuthAttempt("startexch99", true);
         telemetry.recordUpstreamHit("Startexch99", `/app/users/userLogin (${session.userName})`, 200, 180);
         return session.token;
@@ -254,6 +324,7 @@ async function loginStartexchAccount(session, forceRefresh = false) {
       }
       telemetry.recordAuthAttempt("startexch99", false, msg);
     } finally {
+      if (gotLock) await distributor.releaseLock(lockKey);
       session.loginPromise = null;
     }
     return session.token;
@@ -315,6 +386,17 @@ export const getCbtfToken = async (forceRefresh = false) => {
   if (!forceRefresh && cachedCbtfToken && Date.now() < cbtfTokenExpiry) {
     return cachedCbtfToken;
   }
+  const redisKey = `auth:cbtf:${CBTF_ACCOUNT.userName}`;
+  if (!forceRefresh) {
+    const shared = await distributor.getSharedJson(redisKey);
+    if (shared?.token && Date.now() < (shared.tokenExpiry || 0)) {
+      cachedCbtfToken = shared.token;
+      cbtfTokenExpiry = shared.tokenExpiry;
+      return cachedCbtfToken;
+    }
+  }
+  const lockKey = `lock:auth:cbtf:${CBTF_ACCOUNT.userName}`;
+  const gotLock = await distributor.acquireLock(lockKey, 8000);
   try {
     const res = await axios.post(
       `${CBTF_BASE}/app/users/userLogin`,
@@ -337,6 +419,11 @@ export const getCbtfToken = async (forceRefresh = false) => {
     if (res.data?.data?.accessToken) {
       cachedCbtfToken = res.data.data.accessToken;
       cbtfTokenExpiry = Date.now() + 30 * 60 * 1000;
+      await distributor.publishAuthSession(
+        redisKey,
+        { token: cachedCbtfToken, tokenExpiry: cbtfTokenExpiry },
+        28 * 60 * 1000,
+      );
       telemetry.recordAuthAttempt("cbtfexchange", true);
       telemetry.recordUpstreamHit("CBTFexchange", "/app/users/userLogin", 200, 180);
       return cachedCbtfToken;
@@ -344,6 +431,8 @@ export const getCbtfToken = async (forceRefresh = false) => {
   } catch (err) {
     console.error("Error getting CBTFexchange token:", err.message);
     telemetry.recordAuthAttempt("cbtfexchange", false, err.message);
+  } finally {
+    if (gotLock) await distributor.releaseLock(lockKey);
   }
   return cachedCbtfToken;
 };
@@ -384,6 +473,18 @@ export const getAsstarplayToken = async (forceRefresh = false) => {
   }
 
   session.loginPromise = (async () => {
+    const redisKey = `auth:asstarplay:${session.userName}`;
+    if (!forceRefresh) {
+      const shared = await distributor.getSharedJson(redisKey);
+      if (shared?.token && Date.now() < (shared.tokenExpiry || 0)) {
+        session.token = shared.token;
+        session.tokenExpiry = shared.tokenExpiry;
+        session.lastLoginTime = shared.lastLoginTime || Date.now();
+        return session.token;
+      }
+    }
+    const lockKey = `lock:auth:asstarplay:${session.userName}`;
+    const gotLock = await distributor.acquireLock(lockKey, 8000);
     try {
       const res = await axios.post(
         `${ASSTARPLAY_BASE}/app/users/userLogin`,
@@ -409,6 +510,11 @@ export const getAsstarplayToken = async (forceRefresh = false) => {
         session.lastLoginTime = Date.now();
         session.failedAttempts = 0;
         session.disabledUntil = 0;
+        await distributor.publishAuthSession(
+          redisKey,
+          { token: session.token, tokenExpiry: session.tokenExpiry, lastLoginTime: session.lastLoginTime },
+          28 * 60 * 1000,
+        );
         telemetry.recordAuthAttempt("asstarplay", true);
         telemetry.recordUpstreamHit("Asstarplay", `/app/users/userLogin (${session.userName})`, 200, 180);
         return session.token;
@@ -424,6 +530,7 @@ export const getAsstarplayToken = async (forceRefresh = false) => {
       }
       telemetry.recordAuthAttempt("asstarplay", false, msg);
     } finally {
+      if (gotLock) await distributor.releaseLock(lockKey);
       session.loginPromise = null;
     }
     return session.token;
@@ -431,6 +538,42 @@ export const getAsstarplayToken = async (forceRefresh = false) => {
 
   return session.loginPromise;
 };
+
+// Real-time Pub/Sub auth session sync across all 8 workers (zero stale RAM tokens)
+distributor.onAuthUpdate((key, val) => {
+  if (!key || !val?.token) return;
+  if (key.startsWith("auth:nice444:")) {
+    const uname = key.slice("auth:nice444:".length);
+    const s = nice444Sessions.find((x) => x.userName === uname);
+    if (s) {
+      s.token = val.token;
+      if (val.intCasino !== undefined) s.intCasino = val.intCasino;
+      if (val.userDetail !== undefined) s.userDetail = val.userDetail;
+      s.tokenExpiry = val.tokenExpiry || Date.now() + 25 * 60 * 1000;
+    }
+  } else if (key.startsWith("auth:startexch:")) {
+    const uname = key.slice("auth:startexch:".length);
+    const s = startexchSessions.find((x) => x.userName === uname);
+    if (s) {
+      s.token = val.token;
+      s.tokenExpiry = val.tokenExpiry || Date.now() + 25 * 60 * 1000;
+      s.lastLoginTime = val.lastLoginTime || Date.now();
+      s.disabledUntil = 0;
+    }
+  } else if (key.startsWith("auth:cbtf:")) {
+    cachedCbtfToken = val.token;
+    cbtfTokenExpiry = val.tokenExpiry || Date.now() + 25 * 60 * 1000;
+  } else if (key.startsWith("auth:asstarplay:")) {
+    const uname = key.slice("auth:asstarplay:".length);
+    const s = asstarplaySessions.find((x) => x.userName === uname);
+    if (s) {
+      s.token = val.token;
+      s.tokenExpiry = val.tokenExpiry || Date.now() + 25 * 60 * 1000;
+      s.lastLoginTime = val.lastLoginTime || Date.now();
+      s.disabledUntil = 0;
+    }
+  }
+});
 
 // 4-Way Load Balancing Provider Pointer (Nice444, Startexch99, CBTFexchange, Asstarplay)
 let globalProviderIndex = 0;
