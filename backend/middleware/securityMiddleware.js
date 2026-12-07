@@ -63,10 +63,8 @@ export const ipWhitelistGuard = (req, res, next) => {
     p.startsWith("/api/auth/client-login") ||
     p.startsWith("/api/auth/client-verify") ||
     p.startsWith("/api/auth/client-logout") ||
-    p.startsWith("/api/admin/auth/login") ||
-    p.startsWith("/api/admin/auth/verify") ||
-    p.startsWith("/api/master/auth/login") ||
-    p.startsWith("/api/master/auth/verify")
+    p.startsWith("/api/admin/") ||
+    p.startsWith("/api/master/")
   ) {
     return next();
   }
