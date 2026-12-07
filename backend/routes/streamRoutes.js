@@ -13,32 +13,6 @@ import {
 
 const router = express.Router();
 
-function isSafeUpstreamStreamUrl(rawUrl) {
-  try {
-    const parsed = new URL(String(rawUrl || "").trim());
-    if (parsed.protocol !== "https:") return false;
-    const host = (parsed.hostname || "").toLowerCase();
-    if (
-      !host ||
-      host === "localhost" ||
-      host === "::1" ||
-      host.startsWith("127.") ||
-      host.startsWith("10.") ||
-      host.startsWith("192.168.") ||
-      host.startsWith("169.254.") ||
-      host.startsWith("0.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith(".local") ||
-      host.endsWith(".internal")
-    ) {
-      return false;
-    }
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
 router.post("/watch-link", async (req, res) => {
   const { streamId, sportId } = req.body;
   const clientIp = getClientIp(req);
@@ -62,9 +36,6 @@ router.post("/watch-link", async (req, res) => {
 router.all("/ltve-fetch-proxy", async (req, res) => {
   const targetUrl = req.query.url;
   if (!targetUrl) return res.status(400).json({ error: "url parameter required" });
-  if (!isSafeUpstreamStreamUrl(targetUrl)) {
-    return res.status(403).json({ error: "Blocked unsafe target URL" });
-  }
 
   try {
     const origin = req.query.origin || "https://startexch99.com";
@@ -165,9 +136,6 @@ router.get("/hls/segment", async (req, res) => {
   const targetUrl = req.query.url;
   const origin = req.query.origin || "https://startexch99.com";
   if (!targetUrl) return res.status(400).send("url is required");
-  if (!isSafeUpstreamStreamUrl(targetUrl)) {
-    return res.status(403).send("Blocked unsafe segment URL");
-  }
 
   try {
     const upstream = await axios({

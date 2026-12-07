@@ -27,7 +27,6 @@ import {
   Key,
 } from 'lucide-react';
 import FirewallWhitelistView from './FirewallWhitelistView';
-import LoadAnalysisView from './LoadAnalysisView';
 
 const ROUTING_MODES = ['AUTO', 'NICE444', 'STARTEXCH99', 'CBTFEXCHANGE', 'ASSTARPLAY'];
 
@@ -80,9 +79,9 @@ export default function ApiManagementDashboard({ onSwitchTab }) {
     return Boolean(sessionStorage.getItem('admin_auth_token') || localStorage.getItem('admin_auth_token'));
   });
   const [adminUser, setAdminUser] = useState(() => {
-    return localStorage.getItem('admin_auth_user') || 'Admin';
+    return localStorage.getItem('admin_auth_user') || 'Igwasim';
   });
-  const [activeSubTab, setActiveSubTab] = useState('FIREWALL'); // 'FIREWALL' | 'LOAD_ANALYSIS' | 'TELEMETRY'
+  const [activeSubTab, setActiveSubTab] = useState('FIREWALL'); // 'FIREWALL' | 'TELEMETRY'
   const [loginId, setLoginId] = useState('');
   const [loginPass, setLoginPass] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
@@ -125,12 +124,10 @@ export default function ApiManagementDashboard({ onSwitchTab }) {
       if (res.data?.success && res.data?.token) {
         sessionStorage.setItem('admin_auth_token', res.data.token);
         localStorage.setItem('admin_auth_token', res.data.token);
-        localStorage.setItem('admin_auth_user', res.data.admin?.id || 'Admin');
-        axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
-        axios.defaults.headers.common['x-admin-token'] = res.data.token;
+        localStorage.setItem('admin_auth_user', res.data.admin?.id || 'Igwasim');
         setIsAuthenticated(true);
-        setAdminUser(res.data.admin?.id || 'Admin');
-        showToast('Access Granted', `Welcome back, ${res.data.admin?.id || 'Admin'}!`, 'success');
+        setAdminUser(res.data.admin?.id || 'Igwasim');
+        showToast('Access Granted', `Welcome back, ${res.data.admin?.id || 'Igwasim'}!`, 'success');
         fetchMetrics(true);
       } else {
         setLoginError(res.data?.error || 'Invalid Admin ID or Password');
@@ -395,7 +392,7 @@ export default function ApiManagementDashboard({ onSwitchTab }) {
               </label>
               <input
                 type="text"
-                placeholder="Enter Admin ID"
+                placeholder="Enter Admin ID (e.g. Igwasim)"
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 required
@@ -723,41 +720,6 @@ export default function ApiManagementDashboard({ onSwitchTab }) {
 
           <button
             type="button"
-            onClick={() => setActiveSubTab('LOAD_ANALYSIS')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              fontWeight: 800,
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              transition: 'all 0.15s ease',
-              background: activeSubTab === 'LOAD_ANALYSIS' ? '#047857' : '#ffffff',
-              color: activeSubTab === 'LOAD_ANALYSIS' ? '#ffffff' : '#475569',
-              border: activeSubTab === 'LOAD_ANALYSIS' ? '1px solid #047857' : '1px solid #cbd5e1',
-              boxShadow: activeSubTab === 'LOAD_ANALYSIS' ? '0 4px 12px rgba(4, 120, 87, 0.25)' : 'none',
-            }}
-          >
-            <TrendingUp size={16} />
-            <span>Load Analysis</span>
-            <span
-              style={{
-                fontSize: '10px',
-                padding: '1px 6px',
-                borderRadius: '999px',
-                background: activeSubTab === 'LOAD_ANALYSIS' ? 'rgba(255,255,255,0.25)' : '#eff6ff',
-                color: activeSubTab === 'LOAD_ANALYSIS' ? '#ffffff' : '#0284c7',
-                fontWeight: 800,
-              }}
-            >
-              8-CPU CLUSTER
-            </span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveSubTab('TELEMETRY')}
             style={{
               padding: '8px 18px',
@@ -782,8 +744,6 @@ export default function ApiManagementDashboard({ onSwitchTab }) {
 
         {activeSubTab === 'FIREWALL' ? (
           <FirewallWhitelistView showToast={showToast} />
-        ) : activeSubTab === 'LOAD_ANALYSIS' ? (
-          <LoadAnalysisView showToast={showToast} />
         ) : (
           <>
             {/* Status Summary Bar */}

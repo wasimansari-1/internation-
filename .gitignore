@@ -4,6 +4,4 @@ backend/dist/
 *.log
 .env
 .env.local
-.cluster.pid
-backend/config/.jwt_secret
 

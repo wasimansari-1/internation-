@@ -77,7 +77,7 @@ export default function App() {
     return Boolean(savedToken);
   });
   const [operatorUser, setOperatorUser] = useState(() => {
-    return localStorage.getItem("client_user_name") || "Operator";
+    return localStorage.getItem("client_user_name") || "Igwasim";
   });
   const [loginId, setLoginId] = useState("");
   const [loginPass, setLoginPass] = useState("");
@@ -141,10 +141,10 @@ export default function App() {
       if (res.data?.success && res.data?.token) {
         sessionStorage.setItem("client_user_token", res.data.token);
         localStorage.setItem("client_user_token", res.data.token);
-        localStorage.setItem("client_user_name", res.data.user?.username || "Operator");
+        localStorage.setItem("client_user_name", res.data.user?.username || "Igwasim");
         axios.defaults.headers.common["Authorization"] = `Bearer ${res.data.token}`;
         axios.defaults.headers.common["x-client-token"] = res.data.token;
-        setOperatorUser(res.data.user?.username || "Operator");
+        setOperatorUser(res.data.user?.username || "Igwasim");
         setIsPlatformAuth(true);
       } else {
         setLoginError(res.data?.error || "Invalid User ID or Password");
