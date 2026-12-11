@@ -726,14 +726,19 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
 
   const cacheKey = `${eIdStr}_${sportId}`;
   const cached = liveRatesCache.get(cacheKey);
+  const cacheAge = cached ? Date.now() - cached.timestamp : Infinity;
 
-  // Return fresh cache if within 100ms (Guarantees sub-0.10s instant live rate freshness)
-  if (cached && Date.now() - cached.timestamp < 100) {
+  // Return fresh cache immediately within 150ms
+  if (cacheAge < 150) {
     return cached.data;
   }
 
   // Deduplicate concurrent in-flight requests (Single-Flight Pattern)
   if (inFlightRatesRequests.has(cacheKey)) {
+    // Stale-while-revalidate: serve recent cached rates immediately instead of blocking 230ms
+    if (cached && cacheAge < 3000) {
+      return cached.data;
+    }
     return inFlightRatesRequests.get(cacheKey);
   }
 
@@ -903,5 +908,9 @@ export async function getLiveRatesForEvent(eventId, sportId = "4") {
   })();
 
   inFlightRatesRequests.set(cacheKey, fetchPromise);
+  if (cached && cacheAge < 3000) {
+    fetchPromise.catch(() => {});
+    return cached.data;
+  }
   return fetchPromise;
 }
