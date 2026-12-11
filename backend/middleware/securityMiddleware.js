@@ -86,7 +86,11 @@ export const ipWhitelistGuard = (req, res, next) => {
   if (isWhitelistedIp) {
     const partner = securityService.whitelist.get(clientIp);
     partner.totalHits = (partner.totalHits || 0) + 1;
-    partner.lastHit = new Date().toISOString();
+    const nowMs = Date.now();
+    if (!partner._lastHitMs || nowMs - partner._lastHitMs >= 1000) {
+      partner._lastHitMs = nowMs;
+      partner.lastHit = new Date(nowMs).toISOString();
+    }
     securityService.stats.totalPassed++;
     req.partner = partner;
     req.clientIp = clientIp;
