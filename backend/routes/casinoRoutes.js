@@ -4,6 +4,8 @@ import {
   getDemoToken,
   getStartexchToken,
   getAsstarplayToken,
+  getShan444Token,
+  SHAN444_CASINO_BASE,
   proxyRequest,
 } from "../services/authService.js";
 import { telemetry } from "../services/telemetryService.js";
@@ -11,6 +13,7 @@ import {
   getScrapedCasinoLiveOdds,
   getCasinoTableList,
   getDedicatedCasinoResult,
+  getShanShardForGame,
   resolveWinnerLabel,
   lastCelebratedWinnerCache,
 } from "../services/casinoService.js";
@@ -265,6 +268,7 @@ let streamProviderCounter = 0;
 
 async function fetchUpstreamWatchUrl(gameId, incomingIp) {
   streamProviderCounter++;
+  const shardIdx = getShanShardForGame(gameId);
   const mode = telemetry.routingConfig.streamProvider || "AUTO";
   let providers;
 
@@ -274,6 +278,11 @@ async function fetchUpstreamWatchUrl(gameId, incomingIp) {
         name: "Asstarplay",
         domain: "https://casino.asstarplay.com",
         getToken: () => getAsstarplayToken(),
+      },
+      {
+        name: "Shan444",
+        domain: SHAN444_CASINO_BASE,
+        getToken: (force = false) => getShan444Token(shardIdx, force),
       },
       {
         name: "Startexch99",
@@ -294,6 +303,11 @@ async function fetchUpstreamWatchUrl(gameId, incomingIp) {
         getToken: () => getStartexchToken(),
       },
       {
+        name: "Shan444",
+        domain: SHAN444_CASINO_BASE,
+        getToken: (force = false) => getShan444Token(shardIdx, force),
+      },
+      {
         name: "Asstarplay",
         domain: "https://casino.asstarplay.com",
         getToken: () => getAsstarplayToken(),
@@ -312,6 +326,11 @@ async function fetchUpstreamWatchUrl(gameId, incomingIp) {
         getToken: () => getDemoToken(),
       },
       {
+        name: "Shan444",
+        domain: SHAN444_CASINO_BASE,
+        getToken: (force = false) => getShan444Token(shardIdx, force),
+      },
+      {
         name: "Asstarplay",
         domain: "https://casino.asstarplay.com",
         getToken: () => getAsstarplayToken(),
@@ -323,8 +342,13 @@ async function fetchUpstreamWatchUrl(gameId, incomingIp) {
       },
     ];
   } else {
-    // AUTO: Rotates across Asstarplay, Startexch99, Nice444 to avoid overloading any single provider
-    const pool = [
+    // AUTO: Shan444 primary (18 dedicated table shards) with automatic failover
+    providers = [
+      {
+        name: "Shan444",
+        domain: SHAN444_CASINO_BASE,
+        getToken: (force = false) => getShan444Token(shardIdx, force),
+      },
       {
         name: "Asstarplay",
         domain: "https://casino.asstarplay.com",
@@ -341,8 +365,6 @@ async function fetchUpstreamWatchUrl(gameId, incomingIp) {
         getToken: () => getDemoToken(),
       },
     ];
-    const startIdx = streamProviderCounter % pool.length;
-    providers = pool.map((_, i) => pool[(startIdx + i) % pool.length]);
   }
 
   const candidateIps = [incomingIp, ...RESIDENTIAL_IPS].filter(Boolean);
@@ -591,7 +613,13 @@ router.get("/results/:gameId", async (req, res) => {
 
   const enrichedData = await telemetry.deduplicateOrFetch(cacheKey, 2500, async () => {
     resultsProviderCounter++;
+    const shardIdx = getShanShardForGame(gameId);
     const mode = (telemetry.routingConfig.casinoProvider || "AUTO").toUpperCase();
+    const shanEntry = {
+      key: "SHAN444",
+      domain: SHAN444_CASINO_BASE,
+      getToken: (force = false) => getShan444Token(shardIdx, force),
+    };
     const baseProviders = [
       { key: "NICE444", domain: "https://casino.nice444.com", getToken: getDemoToken },
       { key: "STARTEXCH99", domain: "https://casino.startexch99.com", getToken: getStartexchToken },
@@ -603,11 +631,11 @@ router.get("/results/:gameId", async (req, res) => {
     if (preferredIdx >= 0) {
       providers = [
         baseProviders[preferredIdx],
+        shanEntry,
         ...baseProviders.filter((_, idx) => idx !== preferredIdx),
       ];
     } else {
-      const startIdx = resultsProviderCounter % baseProviders.length;
-      providers = baseProviders.map((_, idx) => baseProviders[(startIdx + idx) % baseProviders.length]);
+      providers = [shanEntry, ...baseProviders];
     }
 
     for (const p of providers) {

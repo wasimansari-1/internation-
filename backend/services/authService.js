@@ -432,6 +432,141 @@ export const getAsstarplayToken = async (forceRefresh = false) => {
   return session.loginPromise;
 };
 
+// Shan444 18-Account Dedicated Casino Pool (1 account per table shard — zero single-ID overload)
+export const SHAN444_BASE = "https://shan444.com";
+export const SHAN444_CASINO_BASE = "https://casino.shan444.com";
+
+export const SHAN444_ACCOUNTS = [
+  { user: "akashi", pass: "Abcd123", session: 10001 },
+  { user: "anshk", pass: "Abcd123", session: 10002 },
+  { user: "kumark", pass: "Abcd123", session: 10003 },
+  { user: "varsha", pass: "Abcd123", session: 10004 },
+  { user: "sapank", pass: "Abcd123", session: 10005 },
+  { user: "rajuk321", pass: "Abcd123", session: 10006 },
+  { user: "kirti01", pass: "Abcd123", session: 10007 },
+  { user: "umar07", pass: "Abcd123", session: 10008 },
+  { user: "taniya07", pass: "Abcd123", session: 10009 },
+  { user: "pujal", pass: "Abcd123", session: 10010 },
+  { user: "tinakumari", pass: "Abcd123", session: 10011 },
+  { user: "pritikumari", pass: "Abcd123", session: 10012 },
+  { user: "soni07", pass: "Abcd123", session: 10013 },
+  { user: "kumari123", pass: "Abcd123", session: 10014 },
+  { user: "pankajk09", pass: "Abcd123", session: 10015 },
+  { user: "prince897", pass: "Abcd123", session: 10016 },
+  { user: "gedeg", pass: "Abcd123", session: 10017 },
+  { user: "khushi077", pass: "Abcd123", session: 10018 },
+];
+
+const shan444Sessions = SHAN444_ACCOUNTS.map((acc) => ({
+  userName: acc.user,
+  password: acc.pass,
+  sessionId: acc.session,
+  token: null,
+  tokenExpiry: 0,
+  lastLoginTime: 0,
+  failedAttempts: 0,
+  disabledUntil: 0,
+  loginPromise: null,
+}));
+
+let currentShan444AccountIndex = 0;
+
+async function loginShan444Session(session, forceRefresh = false) {
+  if (session.disabledUntil && Date.now() < session.disabledUntil) {
+    return null;
+  }
+  if (!forceRefresh && session.token && Date.now() < session.tokenExpiry) {
+    return session.token;
+  }
+  if (session.token && Date.now() - session.lastLoginTime < 45000) {
+    return session.token;
+  }
+  if (session.loginPromise) {
+    return session.loginPromise;
+  }
+
+  session.loginPromise = (async () => {
+    try {
+      const res = await axios.post(
+        `${SHAN444_BASE}/app/users/userLogin`,
+        {
+          userName: session.userName,
+          password: session.password,
+          ipInfo: {},
+        },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Origin: SHAN444_BASE,
+            Referer: `${SHAN444_BASE}/`,
+            "User-Agent":
+              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+          },
+          timeout: 8000,
+        },
+      );
+      if (res.data?.data?.accessToken) {
+        session.token = res.data.data.accessToken;
+        session.tokenExpiry = Date.now() + 30 * 60 * 1000;
+        session.lastLoginTime = Date.now();
+        session.failedAttempts = 0;
+        session.disabledUntil = 0;
+        telemetry.recordAuthAttempt("shan444", true);
+        telemetry.recordUpstreamHit("Shan444", `/app/users/userLogin (${session.userName})`, 200, 150);
+        return session.token;
+      }
+    } catch (err) {
+      session.failedAttempts = (session.failedAttempts || 0) + 1;
+      const status = err.response?.status;
+      const msg = err.response?.data?.meta?.message || err.message;
+      console.error(`Error getting Shan444 token (${session.userName}, Status ${status}):`, msg);
+      if (status === 401 || status === 422 || session.failedAttempts >= 3) {
+        session.disabledUntil = Date.now() + 10 * 60 * 1000;
+        session.token = null;
+      }
+      telemetry.recordAuthAttempt("shan444", false, msg);
+    } finally {
+      session.loginPromise = null;
+    }
+    return session.token;
+  })();
+
+  return session.loginPromise;
+}
+
+export const getShan444Token = async (accountIndex = null, forceRefresh = false) => {
+  const total = shan444Sessions.length;
+  let targetIdx;
+  if (typeof accountIndex === "number" && Number.isFinite(accountIndex)) {
+    targetIdx = ((accountIndex % total) + total) % total;
+  } else {
+    targetIdx = currentShan444AccountIndex % total;
+    currentShan444AccountIndex = (currentShan444AccountIndex + 1) % total;
+  }
+
+  const primary = shan444Sessions[targetIdx];
+  if (!primary.disabledUntil || Date.now() >= primary.disabledUntil) {
+    if (!forceRefresh && primary.token && Date.now() < primary.tokenExpiry) {
+      return primary.token;
+    }
+    const tok = await loginShan444Session(primary, forceRefresh);
+    if (tok) return tok;
+  }
+
+  // Fallback across remaining healthy Shan444 accounts if primary is momentarily unavailable
+  for (let i = 1; i < total; i++) {
+    const backup = shan444Sessions[(targetIdx + i) % total];
+    if (backup.disabledUntil && Date.now() < backup.disabledUntil) continue;
+    if (backup.token && Date.now() < backup.tokenExpiry) {
+      return backup.token;
+    }
+    const backupTok = await loginShan444Session(backup, false);
+    if (backupTok) return backupTok;
+  }
+
+  return primary.token || null;
+};
+
 // 4-Way Load Balancing Provider Pointer (Nice444, Startexch99, CBTFexchange, Asstarplay)
 let globalProviderIndex = 0;
 

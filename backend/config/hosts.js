@@ -26,6 +26,8 @@ export const dynamicIpPools = new Map([
   ["casino.asstarplay.com", []],
   ["tv.ltve.live", []],
   ["player.ltve.live", []],
+  ["shan444.com", []],
+  ["casino.shan444.com", []],
 ]);
 
 const TRACKED_DOMAINS = [
@@ -37,6 +39,8 @@ const TRACKED_DOMAINS = [
   "casino.cbtfexchange.com",
   "asstarplay.com",
   "casino.asstarplay.com",
+  "shan444.com",
+  "casino.shan444.com",
   "tv.ltve.live",
   "player.ltve.live",
 ];

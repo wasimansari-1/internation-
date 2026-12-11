@@ -1,6 +1,15 @@
 import axios from "axios";
 import { httpsAgent, refreshHostIps } from "../config/hosts.js";
-import { getDemoToken, getStartexchToken, getAsstarplayToken, proxyRequest } from "./authService.js";
+import {
+  getDemoToken,
+  getStartexchToken,
+  getAsstarplayToken,
+  getShan444Token,
+  SHAN444_BASE,
+  SHAN444_CASINO_BASE,
+  SHAN444_ACCOUNTS,
+  proxyRequest,
+} from "./authService.js";
 import { telemetry } from "./telemetryService.js";
 
 let ioClient = null;
@@ -174,37 +183,90 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   return null;
 }
 
-let casinoSocket = null;
-let startexchSocket = null;
-let asstarplaySocket = null;
+const SHAN_ACCOUNT_COUNT = SHAN444_ACCOUNTS.length; // 18 dedicated Shan444 accounts
+
+// First 18 primary tables get strict 1-to-1 account mapping; extra tables distribute evenly across 0..17
+const PRIMARY_SHARD_TABLES = [
+  "99.0010", // 0 -> akashi
+  "99.0030", // 1 -> anshk
+  "99.0013", // 2 -> kumark
+  "99.0016", // 3 -> varsha
+  "99.0018", // 4 -> sapank
+  "99.0019", // 5 -> rajuk321
+  "99.0020", // 6 -> kirti01
+  "99.0021", // 7 -> umar07
+  "99.0001", // 8 -> taniya07
+  "99.0002", // 9 -> pujal
+  "99.0025", // 10 -> tinakumari
+  "99.0034", // 11 -> pritikumari
+  "99.0022", // 12 -> soni07
+  "99.0023", // 13 -> kumari123
+  "99.0007", // 14 -> pankajk09
+  "99.0008", // 15 -> prince897
+  "99.0041", // 16 -> gedeg
+  "99.0004", // 17 -> khushi077
+];
+
+const shardMapCache = new Map(PRIMARY_SHARD_TABLES.map((id, idx) => [id, idx]));
+
+/**
+ * Deterministic 1-to-1 shard resolver: ensures each table uses ONE dedicated Shan444 account
+ * (never overloads a single ID and eliminates multi-socket state collisions).
+ */
+export function getShanShardForGame(gameId) {
+  const gId = String(gameId || "").trim();
+  if (!gId) return 0;
+  if (shardMapCache.has(gId)) return shardMapCache.get(gId);
+
+  let hash = 0;
+  for (let i = 0; i < gId.length; i++) {
+    hash = (hash * 31 + gId.charCodeAt(i)) >>> 0;
+  }
+  const shardIdx = hash % SHAN_ACCOUNT_COUNT;
+  shardMapCache.set(gId, shardIdx);
+  return shardIdx;
+}
+
+const shanSockets = new Array(SHAN_ACCOUNT_COUNT).fill(null);
+const shanSocketPromises = new Array(SHAN_ACCOUNT_COUNT).fill(null);
+const lastShardPacketAt = new Array(SHAN_ACCOUNT_COUNT).fill(0);
 let casinoSocketConnecting = false;
 let casinoHeartbeatInterval = null;
 let casinoWatchdogInterval = null;
 
-function getCasinoSockets() {
-  return [casinoSocket, startexchSocket, asstarplaySocket];
+function getTablesForShard(shardIdx) {
+  const list = [];
+  for (const gId of activeCasinoSubscribers) {
+    if (getShanShardForGame(gId) === shardIdx) {
+      list.push(String(gId));
+    }
+  }
+  return list;
 }
 
-function getActiveCasinoSocket() {
-  return getCasinoSockets().find((s) => s && s.connected) || null;
+function subscribeShardTables(shardIdx) {
+  const sock = shanSockets[shardIdx];
+  if (!sock || !sock.connected) return;
+  for (const gId of getTablesForShard(shardIdx)) {
+    sock.emit("SCSN", { eventId: gId });
+  }
+}
+
+function getActiveCasinoSocket(targetGameId = null) {
+  if (targetGameId) {
+    const s = shanSockets[getShanShardForGame(targetGameId)];
+    if (s && s.connected) return s;
+  }
+  return shanSockets.find((s) => s && s.connected) || null;
 }
 
 /**
- * Shared Socket.IO client builder for Universe casino providers (Nice444, Startexch99, Asstarplay).
+ * Creates one dedicated Shan444 Socket.IO client bound to account shardIdx (0..17).
+ * Auto-refreshes tokens on ping timeout/error/io server disconnect with 8s max backoff.
  */
-function createCasinoProviderSocket({
-  label,
-  origin,
-  host,
-  token,
-  getTokenFn,
-  reconnectionDelay = 4000,
-  reconnectionDelayMax = 12000,
-  disconnectDelayMs = 4000,
-  onConnect,
-  onPacket,
-}) {
-  const sock = ioClient(origin, {
+function createShanShardSocket(shardIdx, token) {
+  const accUser = SHAN444_ACCOUNTS[shardIdx]?.user || `shard_${shardIdx}`;
+  const sock = ioClient(SHAN444_CASINO_BASE, {
     path: "/universecasino",
     transports: ["websocket", "polling"],
     transportOptions: {
@@ -212,16 +274,16 @@ function createCasinoProviderSocket({
       polling: { agent: httpsAgent },
     },
     extraHeaders: {
-      Origin: origin,
-      Referer: `${origin}/`,
+      Origin: SHAN444_CASINO_BASE,
+      Referer: `${SHAN444_CASINO_BASE}/`,
       "User-Agent":
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     },
     reconnection: true,
-    reconnectionDelay,
-    reconnectionDelayMax,
+    reconnectionDelay: 2000,
+    reconnectionDelayMax: 8000,
     reconnectionAttempts: Infinity,
-    timeout: 10000,
+    timeout: 12000,
     auth: { token, uType: "usr" },
   });
 
@@ -231,8 +293,10 @@ function createCasinoProviderSocket({
 
   sock.on("connect", () => {
     lastConnectTime = Date.now();
-    console.log(`Connected to Real ${label} Casino Socket (/universecasino)`);
-    onConnect();
+    lastShardPacketAt[shardIdx] = Date.now();
+    const tables = getTablesForShard(shardIdx);
+    console.log(`Connected Shan444 Shard #${shardIdx + 1} (${accUser}) -> tables: [${tables.join(", ")}]`);
+    subscribeShardTables(shardIdx);
   });
 
   sock.on("disconnect", async (reason) => {
@@ -240,39 +304,44 @@ function createCasinoProviderSocket({
     if (aliveMs > 30000) {
       shortDisconnectStreak = 0;
     } else {
-      shortDisconnectStreak = Math.min(shortDisconnectStreak + 1, 6);
+      shortDisconnectStreak = Math.min(shortDisconnectStreak + 1, 4);
     }
-    console.warn(`[${label} Socket] Disconnected:`, reason);
-    if (reason === "io server disconnect" || reason === "transport error") {
-      try {
-        // Reuse valid cached token instead of forcing a brand-new /userLogin on every socket kick
-        const cachedOrFreshToken = await getTokenFn(false);
-        if (cachedOrFreshToken) {
-          sock.auth = { token: cachedOrFreshToken, uType: "usr" };
-        }
-      } catch (e) {}
-      if (reconnectTimer) clearTimeout(reconnectTimer);
+    console.warn(`[Shan444 #${shardIdx + 1} (${accUser})] Disconnected:`, reason);
+
+    try {
+      const forceFresh = shortDisconnectStreak >= 3;
+      const freshToken = await getShan444Token(shardIdx, forceFresh);
+      if (freshToken) {
+        sock.auth = { token: freshToken, uType: "usr" };
+      }
+    } catch (e) {}
+
+    if (!reconnectTimer) {
       const backoffMs =
         shortDisconnectStreak <= 1
-          ? disconnectDelayMs
-          : Math.min(disconnectDelayMs * Math.pow(2, shortDisconnectStreak - 1), 300000);
+          ? 2000
+          : Math.min(2000 * Math.pow(2, shortDisconnectStreak - 1), 8000);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        if (!sock.connected) sock.connect();
+        if (!sock.connected) {
+          sock.connect();
+        }
       }, backoffMs);
     }
   });
 
   sock.on("connect_error", async (err) => {
-    console.warn(`${label} Casino socket error:`, err.message);
+    console.warn(`[Shan444 #${shardIdx + 1} (${accUser})] Socket error:`, err.message);
     if (
       err.message &&
       (err.message.includes("TOKEN") ||
         err.message.includes("AUTH") ||
-        err.message === "INVALID_TOKEN")
+        err.message === "INVALID_TOKEN" ||
+        err.message.includes("401") ||
+        err.message.includes("403"))
     ) {
       try {
-        const freshToken = await getTokenFn(true);
+        const freshToken = await getShan444Token(shardIdx, true);
         if (freshToken) {
           sock.auth = { token: freshToken, uType: "usr" };
           setTimeout(() => {
@@ -281,19 +350,27 @@ function createCasinoProviderSocket({
         }
       } catch (e) {}
     }
-    refreshHostIps(host).catch(() => {});
+    refreshHostIps("casino.shan444.com").catch(() => {});
   });
 
-  sock.on("casino_odds", onPacket);
-  sock.on("message", onPacket);
+  const onInbound = (pkt) => {
+    lastShardPacketAt[shardIdx] = Date.now();
+    handleCasinoPacket(pkt, shardIdx);
+  };
+
+  sock.on("casino_odds", onInbound);
+  sock.on("message", onInbound);
   return sock;
 }
 
 /**
- * Fetches upstream casinoEventResults across Nice444, Startexch99, and Asstarplay in failover order.
+ * Fetches upstream casinoEventResults from Shan444 FIRST (using table's dedicated shard account),
+ * with Nice444 / Startexch99 / Asstarplay as automatic failover backups.
  */
 async function fetchCasinoEventResultsWithFailover(eventId) {
+  const shardIdx = getShanShardForGame(eventId);
   const providers = [
+    { name: "Shan444", origin: SHAN444_CASINO_BASE, getTokenFn: () => getShan444Token(shardIdx) },
     { name: "Nice444", origin: "https://casino.nice444.com", getTokenFn: getDemoToken },
     { name: "Startexch99", origin: "https://casino.startexch99.com", getTokenFn: getStartexchToken },
     { name: "Asstarplay", origin: "https://casino.asstarplay.com", getTokenFn: getAsstarplayToken },
@@ -455,13 +532,116 @@ export function areCardsClosed(cardsArr) {
 
 let lastSocketConnectAttempt = 0;
 
-export async function ensureNiceCasinoSocket(forceReconnect = false) {
+async function ensureShanShardSocket(shardIdx, forceReconnect = false) {
+  if (process.env.DISABLE_CASINO_SOCKETS === "true") return null;
+  const idx = ((shardIdx % SHAN_ACCOUNT_COUNT) + SHAN_ACCOUNT_COUNT) % SHAN_ACCOUNT_COUNT;
+  const existing = shanSockets[idx];
+  if (!forceReconnect && existing && existing.connected) {
+    return existing;
+  }
+  if (shanSocketPromises[idx]) {
+    return shanSocketPromises[idx];
+  }
+
+  shanSocketPromises[idx] = (async () => {
+    try {
+      if (!ioClient) {
+        const socketIoModule = await import("socket.io-client");
+        ioClient = socketIoModule.io || socketIoModule.default?.io || socketIoModule.default;
+      }
+
+      if (forceReconnect && shanSockets[idx] && !shanSockets[idx].connected) {
+        try {
+          shanSockets[idx].removeAllListeners();
+          shanSockets[idx].disconnect();
+        } catch (e) {}
+        shanSockets[idx] = null;
+      }
+
+      const token = await getShan444Token(idx, forceReconnect);
+      if (!token) return null;
+
+      if (!shanSockets[idx]) {
+        shanSockets[idx] = createShanShardSocket(idx, token);
+      } else {
+        shanSockets[idx].auth = { token, uType: "usr" };
+        if (!shanSockets[idx].connected) {
+          shanSockets[idx].connect();
+        }
+      }
+
+      for (let i = 0; i < 20; i++) {
+        if (shanSockets[idx]?.connected) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return shanSockets[idx];
+    } catch (e) {
+      return null;
+    } finally {
+      shanSocketPromises[idx] = null;
+    }
+  })();
+
+  return shanSocketPromises[idx];
+}
+
+function startCasinoTimers() {
+  if (!casinoHeartbeatInterval) {
+    casinoHeartbeatInterval = setInterval(() => {
+      for (let i = 0; i < SHAN_ACCOUNT_COUNT; i++) {
+        subscribeShardTables(i);
+      }
+    }, 8000);
+  }
+
+  if (!casinoWatchdogInterval) {
+    casinoWatchdogInterval = setInterval(async () => {
+      const nowTs = Date.now();
+      for (let i = 0; i < SHAN_ACCOUNT_COUNT; i++) {
+        const tables = getTablesForShard(i);
+        if (tables.length === 0) continue;
+
+        const sock = shanSockets[i];
+        if (!sock) {
+          ensureShanShardSocket(i, false).catch(() => {});
+          continue;
+        }
+        const silentMs = nowTs - (lastShardPacketAt[i] || 0);
+        if (!sock.connected) {
+          try {
+            const tok = await getShan444Token(i, false);
+            if (tok) sock.auth = { token: tok, uType: "usr" };
+            sock.connect();
+          } catch (e) {}
+        } else if (silentMs > 45000) {
+          lastShardPacketAt[i] = nowTs;
+          try {
+            const tok = await getShan444Token(i, true);
+            if (tok) sock.auth = { token: tok, uType: "usr" };
+            sock.disconnect();
+            setTimeout(() => sock.connect(), 400);
+          } catch (e) {}
+        }
+      }
+    }, 6000);
+  }
+}
+
+export async function ensureNiceCasinoSocket(forceReconnect = false, targetGameId = null) {
+  if (process.env.DISABLE_CASINO_SOCKETS === "true") return null;
+  startCasinoTimers();
+
+  if (targetGameId) {
+    return ensureShanShardSocket(getShanShardForGame(targetGameId), forceReconnect);
+  }
+
   const existingActive = getActiveCasinoSocket();
   if (!forceReconnect && existingActive) {
     return existingActive;
   }
+
   const now = Date.now();
-  if (casinoSocketConnecting || now - lastSocketConnectAttempt < 5000) {
+  if (casinoSocketConnecting || (!forceReconnect && now - lastSocketConnectAttempt < 5000)) {
     for (let i = 0; i < 20; i++) {
       const ready = getActiveCasinoSocket();
       if (ready) return ready;
@@ -469,226 +649,151 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
     }
     return getActiveCasinoSocket();
   }
+
   casinoSocketConnecting = true;
   lastSocketConnectAttempt = now;
 
   try {
     if (forceReconnect) {
-      const disconnectIfDown = (sock) => {
-        if (sock && !sock.connected) {
-          try {
-            sock.removeAllListeners();
-            sock.disconnect();
-          } catch (e) {}
-          return null;
-        }
-        return sock;
-      };
-      casinoSocket = disconnectIfDown(casinoSocket);
-      startexchSocket = disconnectIfDown(startexchSocket);
-      asstarplaySocket = disconnectIfDown(asstarplaySocket);
-
-      await Promise.all([
-        refreshHostIps("casino.nice444.com"),
-        refreshHostIps("nice444.com"),
-        refreshHostIps("casino.startexch99.com"),
-        refreshHostIps("startexch99.com"),
-        refreshHostIps("casino.asstarplay.com"),
-        refreshHostIps("asstarplay.com"),
-      ]);
+      await refreshHostIps("casino.shan444.com").catch(() => {});
+      await refreshHostIps("shan444.com").catch(() => {});
     }
 
-    const [niceToken, startexchToken, asstarplayToken] = await Promise.all([
-      getDemoToken(forceReconnect),
-      getStartexchToken(forceReconnect),
-      getAsstarplayToken(forceReconnect),
-    ]);
+    // Stagger all 18 dedicated Shan444 shards smoothly (100ms apart = ~1.8s total, zero burst)
+    const tasks = [];
+    for (let i = 0; i < SHAN_ACCOUNT_COUNT; i++) {
+      tasks.push(
+        new Promise((resolve) => {
+          setTimeout(() => {
+            ensureShanShardSocket(i, forceReconnect).then(resolve).catch(() => resolve(null));
+          }, i * 100);
+        }),
+      );
+    }
+    await Promise.all(tasks);
+  } finally {
+    casinoSocketConnecting = false;
+  }
 
-    if (!niceToken && !startexchToken && !asstarplayToken) {
-      casinoSocketConnecting = false;
-      return null;
+  return getActiveCasinoSocket();
+}
+
+function handleCasinoPacket(raw, shardIdx = 0) {
+  try {
+    let packet = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!packet) return;
+
+    if (Array.isArray(packet)) {
+      packet = packet[0] || {};
     }
 
-    if (!ioClient) {
-      try {
-        const socketIoModule = await import("socket.io-client");
-        ioClient = socketIoModule.io || socketIoModule.default?.io || socketIoModule.default;
-      } catch (e) {
-        casinoSocketConnecting = false;
-        return null;
-      }
+    let payload = packet.data;
+    if (Array.isArray(payload)) {
+      payload = payload[0] || {};
     }
 
-    const resubscribeAll = () => {
-      for (const gId of activeCasinoSubscribers) {
-        for (const sock of getCasinoSockets()) {
-          if (sock && sock.connected) {
-            sock.emit("SCSN", { eventId: String(gId) });
-          }
-        }
-      }
+    const eventId = String(
+      packet.eventId || payload?.eventId || payload?._id || packet._id || "",
+    );
+
+    if (!eventId) return;
+
+    // Strict shard ownership: only this table's assigned Shan444 shard writes its cache
+    if (getShanShardForGame(eventId) !== shardIdx) {
+      return;
+    }
+
+    const existing = casinoOddsCache.get(eventId) || {
+      eventId,
+      marketArr: [],
+      cardsArr: getDefaultCardsForTable(eventId),
+      leftSec: 45,
+      initialLeftSec: 45,
+      leftSecReceivedAt: Date.now(),
+      roundId: "",
+      status: "ONLINE",
+      roundStatus: "PLACE_THE_BET",
     };
 
-    const forwardPacket = (raw) => handleCasinoPacket(raw);
-
-    // 1. Initialize Nice444 Socket
-    if (niceToken && !casinoSocket) {
-      casinoSocket = createCasinoProviderSocket({
-        label: "Nice444",
-        origin: "https://casino.nice444.com",
-        host: "casino.nice444.com",
-        token: niceToken,
-        getTokenFn: getDemoToken,
-        reconnectionDelay: 3000,
-        reconnectionDelayMax: 10000,
-        disconnectDelayMs: 4000,
-        onConnect: resubscribeAll,
-        onPacket: forwardPacket,
-      });
+    const incomingRoundId = payload?.roundId || packet.roundId;
+    if (
+      incomingRoundId &&
+      existing.roundId &&
+      /^\d+$/.test(String(incomingRoundId)) &&
+      /^\d+$/.test(String(existing.roundId)) &&
+      BigInt(String(incomingRoundId)) < BigInt(String(existing.roundId))
+    ) {
+      return;
     }
 
-    // 2. Initialize Startexch99 Socket (isolated secondary socket)
-    if (startexchToken && !startexchSocket) {
-      startexchSocket = createCasinoProviderSocket({
-        label: "Startexch99",
-        origin: "https://casino.startexch99.com",
-        host: "casino.startexch99.com",
-        token: startexchToken,
-        getTokenFn: getStartexchToken,
-        reconnectionDelay: 5000,
-        reconnectionDelayMax: 15000,
-        disconnectDelayMs: 5000,
-        onConnect: resubscribeAll,
-        onPacket: forwardPacket,
-      });
+    const isNewRound = Boolean(
+      incomingRoundId &&
+        existing.roundId &&
+        String(incomingRoundId) !== String(existing.roundId),
+    );
+
+    const roundId = incomingRoundId || existing.roundId;
+    const eventName =
+      payload?.eventName || packet.eventName || existing.eventName;
+
+    // Status & RoundStatus management
+    let status = existing.status || "ONLINE";
+    let roundStatus = existing.roundStatus || "PLACE_THE_BET";
+    let gameResult = existing.gameResult || null;
+
+    if (isNewRound) {
+      status = payload?.status || "ONLINE";
+      roundStatus = payload?.roundStatus || "PLACE_THE_BET";
+      gameResult = null;
+      existing.winner = null;
+      existing.gameResult = null;
+      existing.badgeresult = null;
+      existing.badgeResult = null;
+      lastCelebratedWinnerCache.delete(eventId);
+    } else {
+      if (payload?.status !== undefined && payload?.status !== null) status = payload.status;
+      if (packet?.status !== undefined && packet?.status !== null) status = packet.status;
+      if (payload?.roundStatus !== undefined && payload?.roundStatus !== null) roundStatus = payload.roundStatus;
+      if (packet?.roundStatus !== undefined && packet?.roundStatus !== null) roundStatus = packet.roundStatus;
+      if (payload?.gameResult !== undefined) gameResult = payload.gameResult;
+      if (packet?.gameResult !== undefined) gameResult = packet.gameResult;
     }
 
-    // 3. Initialize Asstarplay Socket (isolated tertiary socket)
-    if (asstarplayToken && !asstarplaySocket) {
-      asstarplaySocket = createCasinoProviderSocket({
-        label: "Asstarplay",
-        origin: "https://casino.asstarplay.com",
-        host: "casino.asstarplay.com",
-        token: asstarplayToken,
-        getTokenFn: getAsstarplayToken,
-        reconnectionDelay: 5000,
-        reconnectionDelayMax: 15000,
-        disconnectDelayMs: 5000,
-        onConnect: resubscribeAll,
-        onPacket: forwardPacket,
-      });
+    // Timer management (strictly monotonic on same round so repeated ticks never freeze countdown)
+    let initialLeftSec = existing.initialLeftSec ?? 45;
+    let leftSecReceivedAt = existing.leftSecReceivedAt || Date.now();
+
+    const incomingLeftSec =
+      payload?.leftSec !== undefined ? payload.leftSec : packet?.leftSec;
+
+    if (isNewRound) {
+      initialLeftSec = Number(payload?.leftSec ?? payload?.seconds ?? 45);
+      leftSecReceivedAt = Date.now();
+    } else if (incomingLeftSec !== undefined && incomingLeftSec !== null) {
+      const nextSec = Number(incomingLeftSec);
+      const curRem = Math.max(
+        0,
+        (existing.initialLeftSec ?? 45) -
+          Math.floor((Date.now() - (existing.leftSecReceivedAt || Date.now())) / 1000),
+      );
+      if (!existing.roundId || nextSec < curRem) {
+        initialLeftSec = nextSec;
+        leftSecReceivedAt = Date.now();
+      }
     }
 
-    if (!casinoHeartbeatInterval) {
-      casinoHeartbeatInterval = setInterval(resubscribeAll, 8000);
-    }
+    const isSuspended =
+      status === "SUSPEND" ||
+      status === "SUSPENDED" ||
+      roundStatus === "SUSPEND" ||
+      roundStatus === "SUSPENDED" ||
+      roundStatus === "CARD_SCAN" ||
+      roundStatus === "RESULT_DECLARED";
 
-    if (!casinoWatchdogInterval) {
-      casinoWatchdogInterval = setInterval(() => {
-        if (!getActiveCasinoSocket()) {
-          const timeSince = Date.now() - lastSocketConnectAttempt;
-          if (timeSince > 30000) {
-            for (const sock of getCasinoSockets()) {
-              if (sock && !sock.connected) sock.connect();
-            }
-          }
-        }
-      }, 15000);
-    }
-
-      const handleCasinoPacket = (raw) => {
-        try {
-          let packet = typeof raw === "string" ? JSON.parse(raw) : raw;
-          if (!packet) return;
-
-          if (Array.isArray(packet)) {
-            packet = packet[0] || {};
-          }
-
-          let payload = packet.data;
-          if (Array.isArray(payload)) {
-            payload = payload[0] || {};
-          }
-
-          const eventId = String(
-            packet.eventId || payload?.eventId || payload?._id || packet._id || "",
-          );
-
-          if (!eventId) return;
-
-          const existing = casinoOddsCache.get(eventId) || {
-            eventId,
-            marketArr: [],
-            cardsArr: getDefaultCardsForTable(eventId),
-            leftSec: 45,
-            initialLeftSec: 45,
-            leftSecReceivedAt: Date.now(),
-            roundId: "",
-            status: "ONLINE",
-            roundStatus: "PLACE_THE_BET",
-          };
-
-          const incomingRoundId = payload?.roundId || packet.roundId;
-          const isNewRound = Boolean(
-            incomingRoundId &&
-              existing.roundId &&
-              String(incomingRoundId) !== String(existing.roundId),
-          );
-
-          const roundId = incomingRoundId || existing.roundId;
-          const eventName =
-            payload?.eventName || packet.eventName || existing.eventName;
-
-          // Status & RoundStatus management
-          let status = existing.status || "ONLINE";
-          let roundStatus = existing.roundStatus || "PLACE_THE_BET";
-          let gameResult = existing.gameResult || null;
-
-          if (isNewRound) {
-            status = payload?.status || "ONLINE";
-            roundStatus = payload?.roundStatus || "PLACE_THE_BET";
-            gameResult = null; // Clear past round result on new round
-            existing.winner = null;
-            existing.gameResult = null;
-            existing.badgeresult = null;
-            existing.badgeResult = null;
-            lastCelebratedWinnerCache.delete(eventId);
-          } else {
-            if (payload?.status !== undefined) status = payload.status;
-            if (packet?.status !== undefined) status = packet.status;
-            if (payload?.roundStatus !== undefined) roundStatus = payload.roundStatus;
-            if (packet?.roundStatus !== undefined) roundStatus = packet.roundStatus;
-            if (payload?.gameResult !== undefined) gameResult = payload.gameResult;
-            if (packet?.gameResult !== undefined) gameResult = packet.gameResult;
-          }
-
-          // Timer management
-          let initialLeftSec = existing.initialLeftSec ?? 45;
-          let leftSecReceivedAt = existing.leftSecReceivedAt || Date.now();
-
-          const incomingLeftSec =
-            payload?.leftSec !== undefined ? payload.leftSec : packet?.leftSec;
-
-          if (isNewRound) {
-            initialLeftSec = Number(payload?.seconds || payload?.leftSec || 45);
-            leftSecReceivedAt = Date.now();
-          } else if (incomingLeftSec !== undefined) {
-            initialLeftSec = Number(incomingLeftSec);
-            leftSecReceivedAt = Date.now();
-          }
-
-          const isSuspended =
-            status === "SUSPEND" ||
-            status === "SUSPENDED" ||
-            roundStatus === "SUSPEND" ||
-            roundStatus === "SUSPENDED" ||
-            roundStatus === "CARD_SCAN" ||
-            roundStatus === "RESULT_DECLARED";
-
-          const elapsedSec = Math.floor((Date.now() - leftSecReceivedAt) / 1000);
-          const computedLeftSec = isSuspended
-            ? 0
-            : Math.max(0, initialLeftSec - elapsedSec);
+    const elapsedSec = Math.floor((Date.now() - leftSecReceivedAt) / 1000);
+    const computedLeftSec = isSuspended
+      ? 0
+      : Math.max(0, initialLeftSec - elapsedSec);
 
           // Cards management (Case-insensitive merge for all table layouts)
           let currentCards;
@@ -740,11 +845,11 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
           const targetObj = payload && typeof payload === "object" ? payload : packet;
           if (targetObj && typeof targetObj === "object" && !Array.isArray(targetObj)) {
             for (const [key, val] of Object.entries(targetObj)) {
-              if (key === "status") {
+              if (key === "status" && val !== undefined && val !== null) {
                 status = val;
-              } else if (key === "roundStatus") {
+              } else if (key === "roundStatus" && val !== undefined && val !== null) {
                 roundStatus = val;
-              } else if (key === "gameResult") {
+              } else if (key === "gameResult" && val !== undefined) {
                 gameResult = val;
               } else if (key.startsWith("cardsArr.") || key.startsWith("cards.")) {
                 const parts = key.split(".");
@@ -910,45 +1015,30 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
         } catch (err) {
           console.warn("Casino packet parse error:", err.message);
         }
-      };
-
-    // Await actual socket connection (up to 3 seconds)
-    for (let i = 0; i < 30; i++) {
-      if (getActiveCasinoSocket()) {
-        break;
       }
-      await new Promise((r) => setTimeout(r, 100));
-    }
-  } finally {
-    casinoSocketConnecting = false;
-  }
 
-  return getActiveCasinoSocket();
+// Pre-connect all 18 dedicated Shan444 shards smoothly (skipped on Sports-only nodes)
+if (process.env.DISABLE_CASINO_SOCKETS !== "true") {
+  setTimeout(() => {
+    ensureNiceCasinoSocket().catch(() => {});
+  }, 1000);
 }
-
-// Pre-connect casino socket
-setTimeout(() => {
-  ensureNiceCasinoSocket().catch(() => {});
-}, 1000);
 
 export async function getScrapedCasinoLiveOdds(gameId) {
   const gId = String(gameId);
   activeCasinoSubscribers.add(gId);
-  let anyConnected = false;
-  for (const sock of getCasinoSockets()) {
-    if (sock && sock.connected) {
-      sock.emit("SCSN", { eventId: gId });
-      anyConnected = true;
-    }
-  }
-  if (!anyConnected) {
-    ensureNiceCasinoSocket().catch(() => {});
+  const shardIdx = getShanShardForGame(gId);
+  const shardSock = shanSockets[shardIdx];
+  if (shardSock && shardSock.connected) {
+    shardSock.emit("SCSN", { eventId: gId });
+  } else {
+    ensureShanShardSocket(shardIdx, false).catch(() => {});
   }
 
-  // If cache is empty, wait up to 400ms for incoming socket packet
+  // If cache is empty, wait up to 500ms for incoming socket packet
   let cached = casinoOddsCache.get(gId);
   if (!cached || !cached.roundId) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       await new Promise((r) => setTimeout(r, 50));
       cached = casinoOddsCache.get(gId);
       if (cached && cached.roundId) break;
@@ -959,8 +1049,8 @@ export async function getScrapedCasinoLiveOdds(gameId) {
   const timeSinceLastUpdate = now - (cached?.lastUpdated || 0);
 
   if (cached && timeSinceLastUpdate > 15000) {
-    // Force reconnect socket with fresh token if silent for > 15 seconds
-    ensureNiceCasinoSocket(true).catch(() => {});
+    // Reconnect ONLY this table's shard socket if silent > 15s (never disturb other 17 tables)
+    ensureShanShardSocket(shardIdx, true).catch(() => {});
   }
 
   // Use fast live socket cache only if fresh (< 20 seconds). If older, fall through to fresh REST fetch!
@@ -1113,7 +1203,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
 export async function getDedicatedCasinoResult(gameId) {
   const gId = String(gameId);
   activeCasinoSubscribers.add(gId);
-  ensureNiceCasinoSocket().catch(() => {});
+  ensureNiceCasinoSocket(false, gId).catch(() => {});
 
   // 1. Instant declared result from live WebSocket stream RAM cache (<1ms latency)
   const latest = casinoLatestResultCache.get(gId);
@@ -1191,6 +1281,37 @@ export async function getDedicatedCasinoResult(gameId) {
 export async function getCasinoTableList(id = 110) {
   return telemetry.deduplicateOrFetch(`casino_tables_${id}`, 2500, async () => {
     try {
+      const shanToken = await getShan444Token(0);
+      if (shanToken) {
+        const shanRes = await axios.post(
+          `${SHAN444_BASE}/api/exchange/navigations/casino/casinoTableList`,
+          { id, key: "2" },
+          {
+            httpsAgent,
+            headers: {
+              Authorization: `Bearer ${shanToken}`,
+              Origin: SHAN444_BASE,
+              Referer: `${SHAN444_BASE}/`,
+              "User-Agent":
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            },
+            timeout: 4500,
+          },
+        );
+        if (Array.isArray(shanRes.data?.data) && shanRes.data.data.length > 0) {
+          const filtered = shanRes.data.data.filter(
+            (t) =>
+              t.eventId !== "88.0022" &&
+              t.eventId !== "88.0023" &&
+              !(t.eventName || "").toUpperCase().includes("BALLOON") &&
+              !(t.eventName || "").toUpperCase().includes("VIMAAN") &&
+              !(t.eventName || "").toUpperCase().includes("AVIATOR"),
+          );
+          cachedTableList = filtered;
+          return { success: true, statusCode: 200, data: filtered };
+        }
+      }
+
       const result = await proxyRequest(
         "/api/exchange/navigations/casino/casinoTableList",
         { id },
