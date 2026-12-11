@@ -2,40 +2,6 @@ import os from "os";
 import axios from "axios";
 
 /**
- * O(1) 60-second sliding window counter (replaces O(N) Array.shift() on hot paths).
- */
-class RollingMinuteCounter {
-  constructor() {
-    this.buckets = new Uint32Array(60);
-    this.bucketSecs = new Float64Array(60);
-  }
-
-  inc(now = Date.now()) {
-    const sec = Math.floor(now / 1000);
-    const idx = sec % 60;
-    if (this.bucketSecs[idx] !== sec) {
-      this.bucketSecs[idx] = sec;
-      this.buckets[idx] = 0;
-    }
-    this.buckets[idx]++;
-  }
-
-  count(now = Date.now()) {
-    const minSec = Math.floor(now / 1000) - 59;
-    let sum = 0;
-    for (let i = 0; i < 60; i++) {
-      if (this.bucketSecs[i] >= minSec) sum += this.buckets[i];
-    }
-    return sum;
-  }
-
-  reset() {
-    this.buckets.fill(0);
-    this.bucketSecs.fill(0);
-  }
-}
-
-/**
  * ISP Residential Personas for Stealth Origin Masking
  * Upstream providers never see server datacenter IPs; they only see genuine Indian residential subscribers
  */
@@ -324,25 +290,13 @@ class TelemetryService {
       lastActionTaken: null,
     };
 
-    this.requestCounter = new RollingMinuteCounter();
-    this.upstreamCounter = new RollingMinuteCounter();
-    this._lastTimeSec = 0;
-    this._lastTimeStr = "00:00:00";
+    this.requestTimestamps = [];
 
     // Periodic Master Brain Assessment every 3 seconds
     setInterval(() => this.runMasterBrainAdvisor(), 3000);
 
     // Automatic Indian ISP Residential Persona Rotation Worker (every 1s check)
     setInterval(() => this.checkAutoRotation(), 1000);
-  }
-
-  _getFastIstTime(now = Date.now()) {
-    const sec = Math.floor(now / 1000);
-    if (sec !== this._lastTimeSec) {
-      this._lastTimeSec = sec;
-      this._lastTimeStr = new Date(now).toLocaleTimeString("en-IN", { hour12: false });
-    }
-    return this._lastTimeStr;
   }
 
   recordUpstreamHit(provider = "Nice444", endpoint = "", status = 200, latencyMs = 0) {
@@ -353,7 +307,12 @@ class TelemetryService {
     else if (p.includes("cbtf")) this.upstreamMetrics.cbtfHits++;
     else if (p.includes("asstar")) this.upstreamMetrics.asstarplayHits++;
 
-    this.upstreamCounter.inc(Date.now());
+    const now = Date.now();
+    this.upstreamMetrics.recentTimestamps.push(now);
+    const cutoff = now - 60000;
+    while (this.upstreamMetrics.recentTimestamps.length > 0 && this.upstreamMetrics.recentTimestamps[0] < cutoff) {
+      this.upstreamMetrics.recentTimestamps.shift();
+    }
   }
 
   getRandomInterval(min = 60, max = 480) {
@@ -501,7 +460,12 @@ class TelemetryService {
     else if (status >= 500) this.counters.byStatus["5xx"]++;
 
     const now = Date.now();
-    this.requestCounter.inc(now);
+    this.requestTimestamps.push(now);
+
+    const cutoff = now - 60000;
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < cutoff) {
+      this.requestTimestamps.shift();
+    }
 
     if (provider === "Nice444" || provider === "Startexch99" || provider === "CBTFexchange" || provider === "Asstarplay") {
       const pKey = provider.toLowerCase();
@@ -534,7 +498,7 @@ class TelemetryService {
 
     this.requestLog.unshift({
       id: `${now}-${Math.random().toString(36).substr(2, 4)}`,
-      time: this._getFastIstTime(now),
+      time: new Date().toLocaleTimeString("en-IN", { hour12: false }),
       timestamp: now,
       method: method || "GET",
       path: path || "/",
@@ -655,7 +619,11 @@ class TelemetryService {
    */
   runMasterBrainAdvisor() {
     const now = Date.now();
-    const rpm = this.requestCounter.count(now);
+    const cutoff = now - 60000;
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < cutoff) {
+      this.requestTimestamps.shift();
+    }
+    const rpm = this.requestTimestamps.length;
 
     const providerEntries = [
       { key: "nice444", action: "NICE444", label: "Nice444", health: this.providerHealth.nice444 },
@@ -845,10 +813,17 @@ class TelemetryService {
 
   getMetrics() {
     const now = Date.now();
-    const reqPerMinute = this.requestCounter.count(now);
+    const cutoff = now - 60000;
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < cutoff) {
+      this.requestTimestamps.shift();
+    }
+    const reqPerMinute = this.requestTimestamps.length;
 
     // Upstream Real Outgoing Hits calculation
-    const upstreamRpm = this.upstreamCounter.count(now);
+    while (this.upstreamMetrics.recentTimestamps.length > 0 && this.upstreamMetrics.recentTimestamps[0] < cutoff) {
+      this.upstreamMetrics.recentTimestamps.shift();
+    }
+    const upstreamRpm = this.upstreamMetrics.recentTimestamps.length;
 
     // REAL SERIOUS RISK EVALUATION ACROSS ALL 4 ORIGINS
     const originPeers = [
@@ -970,8 +945,7 @@ class TelemetryService {
     };
     this.counters.byStatus = { "2xx": 0, "4xx": 0, "5xx": 0 };
     this.requestLog = [];
-    this.requestCounter.reset();
-    this.upstreamCounter.reset();
+    this.requestTimestamps = [];
     return true;
   }
 }
