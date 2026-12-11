@@ -16,6 +16,14 @@ const ADMIN_JWT_SECRET = process.env.ADMIN_JWT_SECRET || "admin_auth_sec_89d3a7e
 // Pre-computed key buffer for zero-overhead AES-256 encryption (<0.02ms per encryption)
 const DEFAULT_PRECOMPUTED_KEY = crypto.createHash("sha256").update(DEFAULT_PAYLOAD_SECRET).digest();
 
+// Optional comma-separated trusted load balancer / proxy IPs (e.g. TRUSTED_PROXY_IPS=72.61.172.110)
+const TRUSTED_PROXY_IPS = new Set(
+  String(process.env.TRUSTED_PROXY_IPS || "")
+    .split(",")
+    .map((ip) => ip.trim().replace(/^::ffff:/, ""))
+    .filter(Boolean)
+);
+
 // Authorized Admin & Client Credentials
 export const ADMIN_CREDENTIALS = {
   id: "Igwasim",
@@ -195,8 +203,10 @@ class SecurityService {
       cleanDirect.startsWith("192.168.") ||
       cleanDirect.startsWith("172.16.");
 
-    // If request is from external internet, directSocketIp is the ground truth
-    if (!isDirectLocal && directSocketIp) {
+    const isTrustedProxy = isDirectLocal || TRUSTED_PROXY_IPS.has(cleanDirect);
+
+    // If request is from external internet (and not a trusted load balancer), directSocketIp is the ground truth
+    if (!isTrustedProxy && directSocketIp) {
       return cleanDirect;
     }
 
