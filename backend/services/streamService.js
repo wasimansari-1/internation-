@@ -313,8 +313,6 @@ export async function postStreamPing(pingUrl, body, origin, watchUrl) {
   throw new Error("Failed to retrieve live stream manifest");
 }
 
-const failedHlsCache = new Map();
-
 // Directly resolve the real live HLS stream from Startexch99 (with Nice444 fallback)
 export const fetchDirectHlsStream = async (rawId, sportId = "4", forceRefresh = false) => {
   const streamId = await resolveBetfairStreamId(rawId, sportId);
@@ -325,12 +323,6 @@ export const fetchDirectHlsStream = async (rawId, sportId = "4", forceRefresh = 
     if (Date.now() < cached.expiresAt && cached.hlsUrl) {
       return cached;
     }
-  }
-
-  // Negative cache: avoid hammering 4 upstream providers repeatedly for offline/422 events
-  const negExp = failedHlsCache.get(cacheKey);
-  if (!forceRefresh && negExp && Date.now() < negExp) {
-    throw new Error("No live stream broadcast found for this event");
   }
 
   // 1. Primary: Startexch99 live streaming
@@ -471,10 +463,8 @@ export const fetchDirectHlsStream = async (rawId, sportId = "4", forceRefresh = 
   }
 
   if (!watchUrl) {
-    failedHlsCache.set(cacheKey, Date.now() + 15000);
     throw new Error("No live stream broadcast found for this event");
   }
-  failedHlsCache.delete(cacheKey);
 
   // 3. Fetch watch page with automatic CloudFront WAF bypass & proxy failover
   const pageHtml = await fetchStreamPageContent(watchUrl, origin);

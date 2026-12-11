@@ -174,16 +174,6 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   return null;
 }
 
-const PROVIDER_PRIORITY = {
-  Nice444: 1,
-  Startexch99: 2,
-  Asstarplay: 3,
-};
-const lastSocketPacketAt = {
-  Nice444: 0,
-  Startexch99: 0,
-  Asstarplay: 0,
-};
 let casinoSocket = null;
 let startexchSocket = null;
 let asstarplaySocket = null;
@@ -192,22 +182,15 @@ let casinoHeartbeatInterval = null;
 let casinoWatchdogInterval = null;
 
 function getCasinoSockets() {
-  return [
-    { label: "Nice444", sock: casinoSocket, getTokenFn: getDemoToken },
-    { label: "Startexch99", sock: startexchSocket, getTokenFn: getStartexchToken },
-    { label: "Asstarplay", sock: asstarplaySocket, getTokenFn: getAsstarplayToken },
-  ];
+  return [casinoSocket, startexchSocket, asstarplaySocket];
 }
 
 function getActiveCasinoSocket() {
-  const found = getCasinoSockets().find((entry) => entry.sock && entry.sock.connected);
-  return found ? found.sock : null;
+  return getCasinoSockets().find((s) => s && s.connected) || null;
 }
 
 /**
  * Shared Socket.IO client builder for Universe casino providers (Nice444, Startexch99, Asstarplay).
- * Guaranteed zero permanent disconnects: refreshes stale tokens on ping timeout/error, caps backoff at 10s,
- * and tracks per-provider packet health for silent-zombie recovery.
  */
 function createCasinoProviderSocket({
   label,
@@ -215,9 +198,9 @@ function createCasinoProviderSocket({
   host,
   token,
   getTokenFn,
-  reconnectionDelay = 2000,
-  reconnectionDelayMax = 8000,
-  disconnectDelayMs = 2000,
+  reconnectionDelay = 4000,
+  reconnectionDelayMax = 12000,
+  disconnectDelayMs = 4000,
   onConnect,
   onPacket,
 }) {
@@ -238,7 +221,7 @@ function createCasinoProviderSocket({
     reconnectionDelay,
     reconnectionDelayMax,
     reconnectionAttempts: Infinity,
-    timeout: 12000,
+    timeout: 10000,
     auth: { token, uType: "usr" },
   });
 
@@ -248,9 +231,8 @@ function createCasinoProviderSocket({
 
   sock.on("connect", () => {
     lastConnectTime = Date.now();
-    lastSocketPacketAt[label] = Date.now();
     console.log(`Connected to Real ${label} Casino Socket (/universecasino)`);
-    onConnect(sock);
+    onConnect();
   });
 
   sock.on("disconnect", async (reason) => {
@@ -258,30 +240,25 @@ function createCasinoProviderSocket({
     if (aliveMs > 30000) {
       shortDisconnectStreak = 0;
     } else {
-      shortDisconnectStreak = Math.min(shortDisconnectStreak + 1, 4);
+      shortDisconnectStreak = Math.min(shortDisconnectStreak + 1, 6);
     }
     console.warn(`[${label} Socket] Disconnected:`, reason);
-
-    // Refresh token on any disconnect (including ping timeout / transport close) so reconnect never reuses dead JWTs
-    try {
-      const forceFresh = shortDisconnectStreak >= 3;
-      const freshOrCachedToken = await getTokenFn(forceFresh);
-      if (freshOrCachedToken) {
-        sock.auth = { token: freshOrCachedToken, uType: "usr" };
-      }
-    } catch (e) {}
-
-    // Socket.IO does NOT auto-reconnect on "io server disconnect"; always ensure fast capped reconnect
-    if (!reconnectTimer) {
+    if (reason === "io server disconnect" || reason === "transport error") {
+      try {
+        // Reuse valid cached token instead of forcing a brand-new /userLogin on every socket kick
+        const cachedOrFreshToken = await getTokenFn(false);
+        if (cachedOrFreshToken) {
+          sock.auth = { token: cachedOrFreshToken, uType: "usr" };
+        }
+      } catch (e) {}
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       const backoffMs =
         shortDisconnectStreak <= 1
           ? disconnectDelayMs
-          : Math.min(disconnectDelayMs * Math.pow(2, shortDisconnectStreak - 1), 10000);
+          : Math.min(disconnectDelayMs * Math.pow(2, shortDisconnectStreak - 1), 300000);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        if (!sock.connected) {
-          sock.connect();
-        }
+        if (!sock.connected) sock.connect();
       }, backoffMs);
     }
   });
@@ -292,9 +269,7 @@ function createCasinoProviderSocket({
       err.message &&
       (err.message.includes("TOKEN") ||
         err.message.includes("AUTH") ||
-        err.message === "INVALID_TOKEN" ||
-        err.message.includes("401") ||
-        err.message.includes("403"))
+        err.message === "INVALID_TOKEN")
     ) {
       try {
         const freshToken = await getTokenFn(true);
@@ -309,13 +284,8 @@ function createCasinoProviderSocket({
     refreshHostIps(host).catch(() => {});
   });
 
-  const handleInbound = (pkt) => {
-    lastSocketPacketAt[label] = Date.now();
-    onPacket(pkt, label);
-  };
-
-  sock.on("casino_odds", handleInbound);
-  sock.on("message", handleInbound);
+  sock.on("casino_odds", onPacket);
+  sock.on("message", onPacket);
   return sock;
 }
 
@@ -549,20 +519,17 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
       }
     }
 
-    const resubscribeAll = (targetSock = null) => {
-      const targets = targetSock
-        ? [{ sock: targetSock }]
-        : getCasinoSockets();
-      for (const { sock } of targets) {
-        if (sock && sock.connected) {
-          for (const gId of activeCasinoSubscribers) {
+    const resubscribeAll = () => {
+      for (const gId of activeCasinoSubscribers) {
+        for (const sock of getCasinoSockets()) {
+          if (sock && sock.connected) {
             sock.emit("SCSN", { eventId: String(gId) });
           }
         }
       }
     };
 
-    const forwardPacket = (raw, providerLabel) => handleCasinoPacket(raw, providerLabel);
+    const forwardPacket = (raw) => handleCasinoPacket(raw);
 
     // 1. Initialize Nice444 Socket
     if (niceToken && !casinoSocket) {
@@ -572,10 +539,10 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
         host: "casino.nice444.com",
         token: niceToken,
         getTokenFn: getDemoToken,
-        reconnectionDelay: 2000,
-        reconnectionDelayMax: 8000,
-        disconnectDelayMs: 2000,
-        onConnect: (s) => resubscribeAll(s),
+        reconnectionDelay: 3000,
+        reconnectionDelayMax: 10000,
+        disconnectDelayMs: 4000,
+        onConnect: resubscribeAll,
         onPacket: forwardPacket,
       });
     }
@@ -588,10 +555,10 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
         host: "casino.startexch99.com",
         token: startexchToken,
         getTokenFn: getStartexchToken,
-        reconnectionDelay: 2500,
-        reconnectionDelayMax: 10000,
-        disconnectDelayMs: 2500,
-        onConnect: (s) => resubscribeAll(s),
+        reconnectionDelay: 5000,
+        reconnectionDelayMax: 15000,
+        disconnectDelayMs: 5000,
+        onConnect: resubscribeAll,
         onPacket: forwardPacket,
       });
     }
@@ -604,53 +571,32 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
         host: "casino.asstarplay.com",
         token: asstarplayToken,
         getTokenFn: getAsstarplayToken,
-        reconnectionDelay: 2500,
-        reconnectionDelayMax: 10000,
-        disconnectDelayMs: 2500,
-        onConnect: (s) => resubscribeAll(s),
+        reconnectionDelay: 5000,
+        reconnectionDelayMax: 15000,
+        disconnectDelayMs: 5000,
+        onConnect: resubscribeAll,
         onPacket: forwardPacket,
       });
     }
 
     if (!casinoHeartbeatInterval) {
-      casinoHeartbeatInterval = setInterval(() => resubscribeAll(), 8000);
+      casinoHeartbeatInterval = setInterval(resubscribeAll, 8000);
     }
 
     if (!casinoWatchdogInterval) {
-      let lastMissingInitAt = 0;
-      casinoWatchdogInterval = setInterval(async () => {
-        const nowTs = Date.now();
-        // Ensure any socket that failed initial startup token fetch is initialized later
-        if ((!casinoSocket || !startexchSocket || !asstarplaySocket) && nowTs - lastMissingInitAt > 60000) {
-          lastMissingInitAt = nowTs;
-          ensureNiceCasinoSocket(true).catch(() => {});
-        }
-        for (const { label, sock, getTokenFn } of getCasinoSockets()) {
-          if (!sock) continue;
-          const silentMs = nowTs - (lastSocketPacketAt[label] || 0);
-          // 1. Auto-heal any individually disconnected socket (even if other sockets are up)
-          if (!sock.connected) {
-            try {
-              const tok = await getTokenFn(false);
-              if (tok) sock.auth = { token: tok, uType: "usr" };
-              sock.connect();
-            } catch (e) {}
-          } else if (silentMs > 45000) {
-            // 2. Zombie connected socket detection: no packets for >45s -> force cycle with fresh token
-            console.warn(`[${label} Watchdog] Silent for ${Math.round(silentMs / 1000)}s, cycling socket...`);
-            lastSocketPacketAt[label] = nowTs;
-            try {
-              const tok = await getTokenFn(true);
-              if (tok) sock.auth = { token: tok, uType: "usr" };
-              sock.disconnect();
-              setTimeout(() => sock.connect(), 500);
-            } catch (e) {}
+      casinoWatchdogInterval = setInterval(() => {
+        if (!getActiveCasinoSocket()) {
+          const timeSince = Date.now() - lastSocketConnectAttempt;
+          if (timeSince > 30000) {
+            for (const sock of getCasinoSockets()) {
+              if (sock && !sock.connected) sock.connect();
+            }
           }
         }
-      }, 6000);
+      }, 15000);
     }
 
-      const handleCasinoPacket = (raw, providerLabel = "Nice444") => {
+      const handleCasinoPacket = (raw) => {
         try {
           let packet = typeof raw === "string" ? JSON.parse(raw) : raw;
           if (!packet) return;
@@ -682,29 +628,7 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
             roundStatus: "PLACE_THE_BET",
           };
 
-          // Provider priority lock: prevent secondary/lagging sockets from overwriting fresh primary packets
-          const incomingPrio = PROVIDER_PRIORITY[providerLabel] || 99;
-          const existingPrio = PROVIDER_PRIORITY[existing.sourceProvider] || 99;
-          if (
-            existing.sourceProvider &&
-            existing.sourceProvider !== providerLabel &&
-            incomingPrio > existingPrio &&
-            Date.now() - (existing.lastUpdated || 0) < 5000
-          ) {
-            return;
-          }
-
           const incomingRoundId = payload?.roundId || packet.roundId;
-          // Reject strictly older roundId packets from lagging providers
-          if (
-            incomingRoundId &&
-            existing.roundId &&
-            /^\d+$/.test(String(incomingRoundId)) &&
-            /^\d+$/.test(String(existing.roundId)) &&
-            BigInt(String(incomingRoundId)) < BigInt(String(existing.roundId))
-          ) {
-            return;
-          }
           const isNewRound = Boolean(
             incomingRoundId &&
               existing.roundId &&
@@ -730,15 +654,15 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
             existing.badgeResult = null;
             lastCelebratedWinnerCache.delete(eventId);
           } else {
-            if (payload?.status !== undefined && payload?.status !== null) status = payload.status;
-            if (packet?.status !== undefined && packet?.status !== null) status = packet.status;
-            if (payload?.roundStatus !== undefined && payload?.roundStatus !== null) roundStatus = payload.roundStatus;
-            if (packet?.roundStatus !== undefined && packet?.roundStatus !== null) roundStatus = packet.roundStatus;
+            if (payload?.status !== undefined) status = payload.status;
+            if (packet?.status !== undefined) status = packet.status;
+            if (payload?.roundStatus !== undefined) roundStatus = payload.roundStatus;
+            if (packet?.roundStatus !== undefined) roundStatus = packet.roundStatus;
             if (payload?.gameResult !== undefined) gameResult = payload.gameResult;
             if (packet?.gameResult !== undefined) gameResult = packet.gameResult;
           }
 
-          // Timer management (prevent timer jumping UP on same round from lagging packets)
+          // Timer management
           let initialLeftSec = existing.initialLeftSec ?? 45;
           let leftSecReceivedAt = existing.leftSecReceivedAt || Date.now();
 
@@ -748,17 +672,9 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
           if (isNewRound) {
             initialLeftSec = Number(payload?.seconds || payload?.leftSec || 45);
             leftSecReceivedAt = Date.now();
-          } else if (incomingLeftSec !== undefined && incomingLeftSec !== null) {
-            const nextSec = Number(incomingLeftSec);
-            const curRem = Math.max(
-              0,
-              (existing.initialLeftSec ?? 45) -
-                Math.floor((Date.now() - (existing.leftSecReceivedAt || Date.now())) / 1000),
-            );
-            if (!existing.roundId || nextSec < curRem) {
-              initialLeftSec = nextSec;
-              leftSecReceivedAt = Date.now();
-            }
+          } else if (incomingLeftSec !== undefined) {
+            initialLeftSec = Number(incomingLeftSec);
+            leftSecReceivedAt = Date.now();
           }
 
           const isSuspended =
@@ -893,7 +809,6 @@ export async function ensureNiceCasinoSocket(forceReconnect = false) {
             status: isSuspended ? "SUSPEND" : status,
             cardsArr: currentCards,
             marketArr: currentMarketArr,
-            sourceProvider: providerLabel,
             gameResult: isRoundReset ? null : gameResult,
             badgeresult: isRoundReset ? null : (existing.badgeresult || null),
             badgeResult: isRoundReset ? null : (existing.badgeResult || null),
@@ -1020,7 +935,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
   const gId = String(gameId);
   activeCasinoSubscribers.add(gId);
   let anyConnected = false;
-  for (const { sock } of getCasinoSockets()) {
+  for (const sock of getCasinoSockets()) {
     if (sock && sock.connected) {
       sock.emit("SCSN", { eventId: gId });
       anyConnected = true;
