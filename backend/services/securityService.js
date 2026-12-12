@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import axios from "axios";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -166,7 +167,7 @@ class SecurityService {
     }
   }
 
-  saveWhitelistToDisk() {
+  saveWhitelistToDisk(skipPeerPush = false) {
     try {
       const data = {
         updatedAt: new Date().toISOString(),
@@ -175,9 +176,77 @@ class SecurityService {
         whitelist: Array.from(this.whitelist.values()),
       };
       fs.writeFileSync(WHITELIST_FILE, JSON.stringify(data, null, 2), "utf-8");
+
+      if (!skipPeerPush && process.env.PEER_SYNC_URLS) {
+        this.pushWhitelistToPeers(data).catch(() => {});
+      }
     } catch (e) {
       console.error("[SecurityService] Failed to save whitelist to disk:", e.message);
     }
+  }
+
+  getSyncSignature() {
+    return crypto
+      .createHash("sha256")
+      .update(`${ADMIN_JWT_SECRET}:${DEFAULT_PAYLOAD_SECRET}:whitelist-sync`)
+      .digest("hex");
+  }
+
+  async pushWhitelistToPeers(data) {
+    const urls = String(process.env.PEER_SYNC_URLS || "")
+      .split(",")
+      .map((u) => u.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+    if (urls.length === 0) return;
+
+    const sig = this.getSyncSignature();
+    await Promise.all(
+      urls.map((baseUrl) =>
+        axios
+          .post(`${baseUrl}/api/master/security/internal-sync`, data, {
+            headers: {
+              "Content-Type": "application/json",
+              "x-sync-signature": sig,
+            },
+            timeout: 4000,
+          })
+          .catch((err) => {
+            console.warn(`[SecurityService] Peer sync to ${baseUrl} failed:`, err.message);
+          }),
+      ),
+    );
+  }
+
+  applySyncedWhitelist(parsed) {
+    if (!parsed || typeof parsed !== "object") {
+      throw new Error("Invalid whitelist sync payload");
+    }
+    if (Array.isArray(parsed.whitelist)) {
+      const nextMap = new Map();
+      for (const item of parsed.whitelist) {
+        if (item?.ip) nextMap.set(item.ip, item);
+      }
+      this.whitelist = nextMap;
+    }
+    if (parsed.firewallConfig && typeof parsed.firewallConfig === "object") {
+      this.firewallConfig = { ...this.firewallConfig, ...parsed.firewallConfig };
+    }
+    if (parsed.resultsScoreboardConfig && typeof parsed.resultsScoreboardConfig === "object") {
+      this.resultsScoreboardConfig = {
+        allowDirectUrlHits:
+          parsed.resultsScoreboardConfig.allowDirectUrlHits !== undefined
+            ? Boolean(parsed.resultsScoreboardConfig.allowDirectUrlHits)
+            : this.resultsScoreboardConfig.allowDirectUrlHits,
+        allowedDomains: Array.isArray(parsed.resultsScoreboardConfig.allowedDomains)
+          ? parsed.resultsScoreboardConfig.allowedDomains
+          : this.resultsScoreboardConfig.allowedDomains,
+        allowedIps: Array.isArray(parsed.resultsScoreboardConfig.allowedIps)
+          ? parsed.resultsScoreboardConfig.allowedIps
+          : this.resultsScoreboardConfig.allowedIps,
+      };
+    }
+    this.saveWhitelistToDisk(true);
+    return this.whitelist.size;
   }
 
   /**

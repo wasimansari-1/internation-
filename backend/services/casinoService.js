@@ -230,6 +230,7 @@ export function getShanShardForGame(gameId) {
 const shanSockets = new Array(SHAN_ACCOUNT_COUNT).fill(null);
 const shanSocketPromises = new Array(SHAN_ACCOUNT_COUNT).fill(null);
 const lastShardPacketAt = new Array(SHAN_ACCOUNT_COUNT).fill(0);
+const lastShardForceReconnectAt = new Array(SHAN_ACCOUNT_COUNT).fill(0);
 let casinoSocketConnecting = false;
 let casinoHeartbeatInterval = null;
 let casinoWatchdogInterval = null;
@@ -914,6 +915,7 @@ function handleCasinoPacket(raw, shardIdx = 0) {
             status: isSuspended ? "SUSPEND" : status,
             cardsArr: currentCards,
             marketArr: currentMarketArr,
+            declaredAt: isRoundReset ? null : (existing.declaredAt || null),
             gameResult: isRoundReset ? null : gameResult,
             badgeresult: isRoundReset ? null : (existing.badgeresult || null),
             badgeResult: isRoundReset ? null : (existing.badgeResult || null),
@@ -949,6 +951,9 @@ function handleCasinoPacket(raw, shardIdx = 0) {
               roundStatus === "RESULT_DECLARED" ||
               payload?.roundStatus === "RESULT_DECLARED")
           ) {
+            if (!merged.declaredAt) {
+              merged.declaredAt = Date.now();
+            }
             if (declaredWinner) {
               const resolved = resolveWinnerLabel(declaredWinner, null, merged.eventName, eventId);
               if (resolved && resolved !== "WINNER" && resolved !== "DECLARED") {
@@ -1049,12 +1054,18 @@ export async function getScrapedCasinoLiveOdds(gameId) {
   const timeSinceLastUpdate = now - (cached?.lastUpdated || 0);
 
   if (cached && timeSinceLastUpdate > 15000) {
-    // Reconnect ONLY this table's shard socket if silent > 15s (never disturb other 17 tables)
-    ensureShanShardSocket(shardIdx, true).catch(() => {});
+    if (shardSock && shardSock.connected && timeSinceLastUpdate < 45000) {
+      // Gently re-subscribe without disconnecting live socket during slow card scan / dealer break
+      shardSock.emit("SCSN", { eventId: gId });
+    } else if (now - (lastShardForceReconnectAt[shardIdx] || 0) > 30000) {
+      lastShardForceReconnectAt[shardIdx] = now;
+      ensureShanShardSocket(shardIdx, true).catch(() => {});
+    }
   }
 
-  // Use fast live socket cache only if fresh (< 20 seconds). If older, fall through to fresh REST fetch!
-  if (cached && cached.roundId && timeSinceLastUpdate < 20000) {
+  // Use live socket cache while fresh (< 45s if socket connected, < 20s otherwise)
+  const freshWindowMs = shardSock && shardSock.connected ? 45000 : 20000;
+  if (cached && cached.roundId && timeSinceLastUpdate < freshWindowMs) {
     const elapsed = Math.floor(
       (now - (cached.leftSecReceivedAt || cached.lastUpdated || now)) / 1000,
     );
@@ -1067,8 +1078,12 @@ export async function getScrapedCasinoLiveOdds(gameId) {
     const isDeclared =
       cached.roundStatus === "RESULT_DECLARED" || Boolean(cached.gameResult);
 
-    // Auto-advance out of declared result screen after 7 seconds so UI never gets stuck
-    if (isDeclared && elapsed > 7) {
+    // Measure 7s hold STRICTLY from declaredAt (not leftSecReceivedAt!) so last card + result remain visible
+    const declaredElapsed = cached.declaredAt
+      ? Math.floor((now - cached.declaredAt) / 1000)
+      : 0;
+
+    if (isDeclared && declaredElapsed > 7) {
       return {
         ...cached,
         roundStatus: "PLACE_THE_BET",
@@ -1078,7 +1093,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
         badgeresult: null,
         badgeResult: null,
         cardsArr: getDefaultCardsForTable(gId, cached.eventName),
-        leftSec: Math.max(0, 45 - (elapsed - 7)),
+        leftSec: Math.max(0, 45 - (declaredElapsed - 7)),
       };
     }
 
@@ -1162,13 +1177,24 @@ export async function getScrapedCasinoLiveOdds(gameId) {
     });
 
     const resolvedWinner = resolveWinnerLabel(latest.winner || latest.gameResult, null, latest.eventName, gId);
+    const seededRoundId = latest.roundId || String(Date.now());
+    // Never overwrite a newer active round in RAM with an older REST round
+    if (
+      cached?.roundId &&
+      /^\d+$/.test(String(cached.roundId)) &&
+      /^\d+$/.test(String(seededRoundId)) &&
+      BigInt(String(seededRoundId)) < BigInt(String(cached.roundId))
+    ) {
+      return cached;
+    }
     const seeded = {
       eventId: gId,
       eventName: latest.eventName || `CASINO TABLE ${gId}`,
-      roundId: latest.roundId || String(Date.now()),
+      roundId: seededRoundId,
       leftSec: 0,
       initialLeftSec: 0,
       leftSecReceivedAt: Date.now(),
+      declaredAt: Date.now(),
       status: "SUSPEND",
       roundStatus: "RESULT_DECLARED",
       cardsArr: latest.cards || getDefaultCardsForTable(gId, latest.eventName),

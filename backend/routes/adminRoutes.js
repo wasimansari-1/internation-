@@ -1,4 +1,5 @@
 import express from "express";
+import crypto from "crypto";
 import { telemetry } from "../services/telemetryService.js";
 import { getDemoToken, getStartexchToken, getCbtfToken, getAsstarplayToken } from "../services/authService.js";
 import { securityService } from "../services/securityService.js";
@@ -39,6 +40,23 @@ router.post("/auth/logout", (req, res) => {
   const token = req.headers["authorization"] || req.headers["x-admin-token"];
   securityService.logoutAdmin(token);
   return res.json({ success: true, message: "Logged out successfully" });
+});
+
+// Internal peer whitelist synchronization (Primary -> Worker node in <10ms)
+router.post("/security/internal-sync", (req, res) => {
+  try {
+    const provided = String(req.headers["x-sync-signature"] || "");
+    const expected = securityService.getSyncSignature();
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expected);
+    if (!provided || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(403).json({ success: false, error: "Invalid sync signature" });
+    }
+    const count = securityService.applySyncedWhitelist(req.body);
+    return res.json({ success: true, syncedCount: count });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
 });
 
 // =========================================================================
