@@ -69,15 +69,10 @@ export const ipWhitelistGuard = (req, res, next) => {
     } else {
       return res.status(403).json({
         success: false,
-        error: "Access Denied: Domain or IP not whitelisted for Scoreboard & Results.",
+        error: "Access Denied: Domain or IP not whitelisted.",
         code: "ERR_IP_NOT_WHITELISTED",
         clientIp,
-        contact: [
-          "+63 945 146 9623",
-          "+63 915 922 4695"
-        ],
-        whatsapp: "https://wa.me/639159224695",
-        message: "Please contact administration on WhatsApp to whitelist your domain or IP: +63 945 146 9623 / +63 915 922 4695",
+        message: "Domain or IP not whitelisted.",
         documentation: "/docs"
       });
     }
@@ -125,15 +120,10 @@ export const ipWhitelistGuard = (req, res, next) => {
   if (isDirectBrowserDocNav && isRawDataEndpoint && !hasValidSession) {
     return res.status(403).json({
       success: false,
-      error: "Direct browser URL navigation is restricted. Protected API requires whitelisted client integration.",
+      error: "Access Denied: Domain or IP not whitelisted.",
       code: "ERR_DIRECT_ACCESS_RESTRICTED",
       clientIp,
-      contact: [
-        "+63 945 146 9623",
-        "+63 915 922 4695"
-      ],
-      whatsapp: "https://wa.me/639159224695",
-      message: "Direct URL access is blocked. Please contact administration on WhatsApp to purchase API access: +63 945 146 9623 / +63 915 922 4695",
+      message: "Direct browser URL navigation is restricted. Domain or IP not whitelisted.",
       documentation: "/docs",
     });
   }
@@ -145,12 +135,7 @@ export const ipWhitelistGuard = (req, res, next) => {
       error: "Rate limit quota exceeded. Excessive traffic blocked to prevent server overload.",
       code: "ERR_RATE_LIMIT_EXCEEDED",
       clientIp,
-      contact: [
-        "+63 945 146 9623",
-        "+63 915 922 4695"
-      ],
-      whatsapp: "https://wa.me/639159224695",
-      message: "Rate limit exceeded. Please contact administration on WhatsApp to whitelist your IP: +63 945 146 9623 / +63 915 922 4695"
+      message: "Rate limit quota exceeded."
     });
   }
 
@@ -160,15 +145,10 @@ export const ipWhitelistGuard = (req, res, next) => {
   if (!auth.authorized) {
     return res.status(403).json({
       success: false,
-      error: "Access Denied: Your IP address is not authorized to access this API.",
+      error: "Access Denied: Domain or IP not whitelisted.",
       code: "ERR_IP_NOT_WHITELISTED",
       clientIp: auth.clientIp,
-      contact: [
-        "+63 945 146 9623",
-        "+63 915 922 4695"
-      ],
-      whatsapp: "https://wa.me/639159224695",
-      message: "Please contact administration on WhatsApp to purchase API access or whitelist your IP: +63 945 146 9623 / +63 915 922 4695",
+      message: "Domain or IP not whitelisted.",
       documentation: "/docs",
     });
   }
@@ -220,11 +200,6 @@ export const requireAdminAuth = (req, res, next) => {
       success: false,
       error: "Admin Authorization Required. Please sign in with valid credentials.",
       code: "ERR_ADMIN_AUTH_REQUIRED",
-      contact: [
-        "+63 945 146 9623",
-        "+63 915 922 4695"
-      ],
-      whatsapp: "https://wa.me/639159224695",
     });
   }
 

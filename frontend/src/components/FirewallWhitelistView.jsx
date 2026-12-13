@@ -476,7 +476,7 @@ export default function FirewallWhitelistView({ showToast }) {
                 )}
               </div>
               <div style={{ fontSize: '11px', color: '#4d5e54', marginTop: '3px', lineHeight: 1.4 }}>
-                When ON, automatically hides all WhatsApp badges (+63 915 922 4695), floating "Buy API Access" button, and telephone numbers from header, footer and mobile menu across the entire website.
+                When ON, hides contact badges and telephone numbers across the website.
               </div>
             </div>
             <button
