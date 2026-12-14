@@ -42,6 +42,7 @@ export const CLIENT_CREDENTIALS = {
 class SecurityService {
   constructor() {
     this.whitelist = new Map();
+    this.partners = new Map();
     this.blockedAttempts = [];
     this.maxBlockedLogs = 200;
     this.activeDomains = new Map();
@@ -94,6 +95,11 @@ class SecurityService {
         if (Array.isArray(parsed.whitelist)) {
           for (const item of parsed.whitelist) {
             this.whitelist.set(item.ip, item);
+          }
+        }
+        if (Array.isArray(parsed.partners)) {
+          for (const p of parsed.partners) {
+            if (p?.ip) this.partners.set(p.ip, p);
           }
         }
         if (parsed.firewallConfig) {
@@ -174,6 +180,7 @@ class SecurityService {
         firewallConfig: this.firewallConfig,
         resultsScoreboardConfig: this.resultsScoreboardConfig,
         whitelist: Array.from(this.whitelist.values()),
+        partners: Array.from(this.partners.values()),
       };
       fs.writeFileSync(WHITELIST_FILE, JSON.stringify(data, null, 2), "utf-8");
 
@@ -227,6 +234,13 @@ class SecurityService {
         if (item?.ip) nextMap.set(item.ip, item);
       }
       this.whitelist = nextMap;
+    }
+    if (Array.isArray(parsed.partners)) {
+      const nextPartners = new Map();
+      for (const p of parsed.partners) {
+        if (p?.ip) nextPartners.set(p.ip, p);
+      }
+      this.partners = nextPartners;
     }
     if (parsed.firewallConfig && typeof parsed.firewallConfig === "object") {
       this.firewallConfig = { ...this.firewallConfig, ...parsed.firewallConfig };
@@ -391,6 +405,16 @@ class SecurityService {
       }
     }
 
+    // 0.5 Check Become-a-Partner Full Provider IP Access
+    const partnerProvider = this.getActivePartnerByIp(clientIp);
+    if (partnerProvider) {
+      partnerProvider.totalHits = (partnerProvider.totalHits || 0) + 1;
+      partnerProvider.lastHit = new Date().toISOString();
+      this.recordDomainHit(origin || host, clientIp, true);
+      this.stats.totalPassed++;
+      return { authorized: true, partner: partnerProvider, clientIp, method: "BECOME_A_PARTNER", isPartner: true };
+    }
+
     // 1. Check IP Whitelist Direct Match
     const ipEntry = this.whitelist.get(clientIp);
     if (ipEntry && ipEntry.status === "ACTIVE") {
@@ -476,6 +500,55 @@ class SecurityService {
       clientIp,
       reason: "IP address not whitelisted or invalid API credentials.",
     };
+  }
+
+  getActivePartnerByIp(ip) {
+    const clean = this.normalizeIp(ip);
+    if (!clean) return null;
+    const p = this.partners.get(clean);
+    if (p && p.status === "ACTIVE") return p;
+    return null;
+  }
+
+  addPartnerIp({ ip, partnerName, domain, notes = "" }) {
+    const cleanIp = this.normalizeIp(ip);
+    if (!cleanIp) throw new Error("Valid Partner Server IP address is required.");
+    const existing = this.partners.get(cleanIp);
+    const partner = {
+      ip: cleanIp,
+      partnerName: partnerName || existing?.partnerName || `PartnerProvider-${cleanIp}`,
+      domain: domain ? String(domain).toLowerCase().replace(/^https?:\/\//, "").split("/")[0] : (existing?.domain || ""),
+      apiKey: existing?.apiKey || `upartner_${crypto.randomBytes(10).toString("hex")}`,
+      apiSecret: existing?.apiSecret || `sec_partner_${crypto.randomBytes(16).toString("hex")}`,
+      role: "PARTNER_PROVIDER",
+      fullAccess: true,
+      notes: notes || existing?.notes || "Full API Provider Pass-Through",
+      status: "ACTIVE",
+      createdAt: existing?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      totalHits: existing?.totalHits || 0,
+      lastHit: existing?.lastHit || null,
+    };
+    this.partners.set(cleanIp, partner);
+    this.saveWhitelistToDisk();
+    return partner;
+  }
+
+  removePartnerIp(ip) {
+    const cleanIp = this.normalizeIp(ip);
+    const deleted = this.partners.delete(cleanIp);
+    if (deleted) this.saveWhitelistToDisk();
+    return deleted;
+  }
+
+  togglePartnerIp(ip) {
+    const cleanIp = this.normalizeIp(ip);
+    const partner = this.partners.get(cleanIp);
+    if (!partner) return null;
+    partner.status = partner.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+    partner.updatedAt = new Date().toISOString();
+    this.saveWhitelistToDisk();
+    return partner;
   }
 
   /**
@@ -646,6 +719,7 @@ class SecurityService {
 
     // Authorized Whitelisted Partner IPs have ZERO RATE LIMIT (100% UNLIMITED for genuine high-traffic users)
     const isWhitelistedPartner =
+      Boolean(this.getActivePartnerByIp(clientIp)) ||
       (this.whitelist.has(clientIp) && this.whitelist.get(clientIp).status === "ACTIVE") ||
       (this.resultsScoreboardConfig?.allowedIps && this.resultsScoreboardConfig.allowedIps.includes(clientIp));
 
@@ -687,6 +761,11 @@ class SecurityService {
 
     const clientIp = this.extractRealClientIp(req);
     const config = this.resultsScoreboardConfig || {};
+
+    // 0. Explicit Partner Provider IP -> FULL ACCESS to all Scoreboards & Casino Results
+    if (this.getActivePartnerByIp(clientIp)) {
+      return true;
+    }
 
     // 0. Explicit Block Check: If IP is marked as BLOCKED in /master, reject immediately!
     if (this.whitelist.has(clientIp) && this.whitelist.get(clientIp).status === "BLOCKED") {
@@ -928,11 +1007,13 @@ class SecurityService {
       stats: {
         ...this.stats,
         totalWhitelistedIps: this.whitelist.size,
+        totalPartners: this.partners.size,
         totalActivePartners: Array.from(this.whitelist.values()).filter((p) => p.status === "ACTIVE").length,
         totalBlockedAttempts: this.stats.totalBlocked,
         totalDomainsTracked: this.activeDomains.size,
       },
       whitelist: Array.from(this.whitelist.values()),
+      partners: Array.from(this.partners.values()),
       recentBlockedAttempts: this.blockedAttempts.slice(0, 50),
       connectedDomains: domainsList.sort((a, b) => b.totalRequests - a.totalRequests),
     };

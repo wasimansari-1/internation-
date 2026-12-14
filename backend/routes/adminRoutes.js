@@ -191,6 +191,64 @@ router.post("/security/scoreboard-whitelist/toggle-direct", (req, res) => {
   }
 });
 
+// Become a Partner (Full API Provider Access for Partner Server IPs)
+router.get("/security/partners", (req, res) => {
+  try {
+    return res.json({
+      success: true,
+      partners: Array.from(securityService.partners.values()),
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/security/partners/add", (req, res) => {
+  try {
+    const { ip, partnerName, domain, notes } = req.body || {};
+    if (!ip) {
+      return res.status(400).json({ success: false, error: "Partner Server IP is required." });
+    }
+    const partner = securityService.addPartnerIp({ ip, partnerName, domain, notes });
+    return res.json({
+      success: true,
+      message: `Partner Server IP ${partner.ip} granted FULL API Provider Access`,
+      partner,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/security/partners/remove", (req, res) => {
+  try {
+    const { ip } = req.body || {};
+    if (!ip) {
+      return res.status(400).json({ success: false, error: "IP is required." });
+    }
+    const removed = securityService.removePartnerIp(ip);
+    return res.json({ success: true, removed });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/security/partners/toggle", (req, res) => {
+  try {
+    const { ip } = req.body || {};
+    if (!ip) {
+      return res.status(400).json({ success: false, error: "IP is required." });
+    }
+    const partner = securityService.togglePartnerIp(ip);
+    if (!partner) {
+      return res.status(404).json({ success: false, error: "Partner IP not found." });
+    }
+    return res.json({ success: true, partner });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // =========================================================================
 // 3. Existing Gateway Telemetry & Mesh Management Endpoints
 // =========================================================================

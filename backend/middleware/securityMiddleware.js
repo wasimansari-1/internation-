@@ -43,6 +43,17 @@ export const ipWhitelistGuard = (req, res, next) => {
   }
 
   const clientIp = securityService.extractRealClientIp(req);
+  const partnerProvider = securityService.getActivePartnerByIp(clientIp);
+  if (partnerProvider) {
+    partnerProvider.totalHits = (partnerProvider.totalHits || 0) + 1;
+    partnerProvider.lastHit = new Date().toISOString();
+    securityService.stats.totalPassed++;
+    req.partner = partnerProvider;
+    req.isPartnerProvider = true;
+    req.clientIp = clientIp;
+    return next();
+  }
+
   const isWhitelistedIp =
     securityService.whitelist.has(clientIp) &&
     securityService.whitelist.get(clientIp).status === "ACTIVE";

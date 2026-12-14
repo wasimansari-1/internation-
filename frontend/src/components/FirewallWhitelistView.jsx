@@ -41,6 +41,12 @@ export default function FirewallWhitelistView({ showToast }) {
   const [submittingDomain, setSubmittingDomain] = useState(false);
   const [togglingDirectHits, setTogglingDirectHits] = useState(false);
 
+  // Become a Partner (Full API Provider Access) State
+  const [partnerIpInput, setPartnerIpInput] = useState('');
+  const [partnerProviderName, setPartnerProviderName] = useState('');
+  const [partnerDomainInput, setPartnerDomainInput] = useState('');
+  const [submittingPartner, setSubmittingPartner] = useState(false);
+
   // Search & Filter
   const [searchTerm, setSearchTerm] = useState('');
   const [copiedKey, setCopiedKey] = useState(null);
@@ -209,6 +215,49 @@ export default function FirewallWhitelistView({ showToast }) {
     allowedIps: ['187.127.98.247', '187.127.119.222', '187.127.119.224'],
   };
   const whitelist = securityData?.whitelist || [];
+  const partners = securityData?.partners || [];
+
+  const handleAddPartner = async (e) => {
+    e.preventDefault();
+    if (!partnerIpInput.trim()) {
+      showToast('Validation Error', 'Partner Server IP is required', 'warning');
+      return;
+    }
+    setSubmittingPartner(true);
+    try {
+      const res = await axios.post('/api/admin/security/partners/add', {
+        ip: partnerIpInput.trim(),
+        partnerName: partnerProviderName.trim() || undefined,
+        domain: partnerDomainInput.trim() || undefined,
+      });
+      if (res.data?.success) {
+        showToast('Partner Added', `${res.data.partner.ip} now has FULL API Provider access`, 'success');
+        setPartnerIpInput('');
+        setPartnerProviderName('');
+        setPartnerDomainInput('');
+        fetchSecurityOverview(true);
+      }
+    } catch (err) {
+      showToast('Failed', err.response?.data?.error || err.message, 'error');
+    } finally {
+      setSubmittingPartner(false);
+    }
+  };
+
+  const handleTogglePartner = async (ip) => {
+    try {
+      await axios.post('/api/admin/security/partners/toggle', { ip });
+      fetchSecurityOverview(true);
+    } catch (err) {}
+  };
+
+  const handleRemovePartner = async (ip) => {
+    try {
+      await axios.post('/api/admin/security/partners/remove', { ip });
+      showToast('Partner Removed', `${ip} removed from Become a Partner`, 'info');
+      fetchSecurityOverview(true);
+    } catch (err) {}
+  };
   const blockedAttempts = securityData?.recentBlockedAttempts || [];
   const connectedDomains = securityData?.connectedDomains || [];
 
@@ -663,6 +712,135 @@ export default function FirewallWhitelistView({ showToast }) {
         <div style={{ marginTop: '14px', padding: '10px 14px', borderRadius: '8px', background: '#edf2ee', border: '1px solid #cad7cf', fontSize: '11px', color: '#1c2721' }}>
           <strong>Linked Infrastructure IPs:</strong> 187.127.98.247, 187.127.119.222, 187.127.119.224 &mdash; Client websites hosted on these server IPs automatically have direct access to scoreboards and casino results without 403 errors.
         </div>
+      </section>
+
+      {/* Become a Partner (Full API Provider Access) */}
+      <section className="adm-card adm-section" style={{ border: '2px solid #1b6e38' }}>
+        <div className="adm-section-head">
+          <div className="adm-section-title-group">
+            <div className="adm-icon-tile adm-icon-emerald">
+              <Zap size={16} />
+            </div>
+            <div>
+              <h2 className="adm-h2">Become a Partner (Full API Provider Access)</h2>
+              <p className="adm-muted-sm">
+                Add a Partner Server IP here to grant 100% FULL ACCESS to all APIs (Sports, Casino, Scoreboard, Results) so that server can operate as an API Provider itself and whitelist its own clients
+              </p>
+            </div>
+          </div>
+          <span className="adm-pill" style={{ background: '#dcfce7', color: '#166534', fontWeight: 800 }}>
+            {partners.length} Partner Providers
+          </span>
+        </div>
+
+        <form onSubmit={handleAddPartner} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', marginTop: '14px', alignItems: 'end' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#1e261f', marginBottom: '5px' }}>
+              Partner Server IP *
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 72.61.172.110"
+              value={partnerIpInput}
+              onChange={(e) => setPartnerIpInput(e.target.value)}
+              required
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1.5px solid #cad7c3', fontSize: '13px', fontFamily: 'monospace', background: '#fff', color: '#1e261f' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#1e261f', marginBottom: '5px' }}>
+              Partner Provider Name
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. UniverseAPI Node"
+              value={partnerProviderName}
+              onChange={(e) => setPartnerProviderName(e.target.value)}
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1.5px solid #cad7c3', fontSize: '13px', background: '#fff', color: '#1e261f' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#1e261f', marginBottom: '5px' }}>
+              Partner Domain (optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. universeapi.site"
+              value={partnerDomainInput}
+              onChange={(e) => setPartnerDomainInput(e.target.value)}
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1.5px solid #cad7c3', fontSize: '13px', background: '#fff', color: '#1e261f' }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={submittingPartner}
+            className="adm-btn adm-btn-primary"
+            style={{ height: '39px', justifyContent: 'center', fontWeight: 800 }}
+          >
+            <Plus size={15} />
+            <span>{submittingPartner ? 'Adding...' : 'Become a Partner'}</span>
+          </button>
+        </form>
+
+        {partners.length > 0 && (
+          <div style={{ marginTop: '14px', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1.5px solid #e2e8e0', textAlign: 'left', color: '#475569' }}>
+                  <th style={{ padding: '8px' }}>Server IP</th>
+                  <th style={{ padding: '8px' }}>Partner Name</th>
+                  <th style={{ padding: '8px' }}>Domain</th>
+                  <th style={{ padding: '8px' }}>Access Level</th>
+                  <th style={{ padding: '8px' }}>Hits</th>
+                  <th style={{ padding: '8px' }}>Status</th>
+                  <th style={{ padding: '8px', textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {partners.map((p) => (
+                  <tr key={p.ip} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    <td style={{ padding: '8px', fontFamily: 'monospace', fontWeight: 700 }}>{p.ip}</td>
+                    <td style={{ padding: '8px', fontWeight: 600 }}>{p.partnerName}</td>
+                    <td style={{ padding: '8px' }}>{p.domain || '-'}</td>
+                    <td style={{ padding: '8px' }}>
+                      <span style={{ background: '#ecfdf5', color: '#047857', padding: '2px 8px', borderRadius: '999px', fontWeight: 800, fontSize: '10px' }}>
+                        FULL API PROVIDER
+                      </span>
+                    </td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>{p.totalHits || 0}</td>
+                    <td style={{ padding: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePartner(p.ip)}
+                        style={{
+                          padding: '3px 10px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontWeight: 700,
+                          fontSize: '11px',
+                          background: p.status === 'ACTIVE' ? '#dcfce7' : '#fee2e2',
+                          color: p.status === 'ACTIVE' ? '#166534' : '#991b1b',
+                        }}
+                      >
+                        {p.status}
+                      </button>
+                    </td>
+                    <td style={{ padding: '8px', textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePartner(p.ip)}
+                        style={{ background: '#fee2e2', color: '#991b1b', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontWeight: 700 }}
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Add New Whitelisted IP / Partner Form */}
