@@ -50,6 +50,7 @@ export const activeCasinoSubscribers = new Set([
   "99.0009", // INSTANT WORLI
   "99.0050", // BOLLYWOOD CASINO
   "99.0006", // INA MINA DIKA
+  "88.0021", // HEADS & TAILS
 ]);
 export const casinoOddsCache = new Map();
 export const casinoLatestResultCache = new Map();
@@ -118,6 +119,33 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   }
 
   // 1. Table specific overrides
+  if (
+    id === "88.0021" ||
+    ev.includes("HEADS & TAILS") ||
+    ev.includes("HEAD & TAIL") ||
+    ev.includes("HEADTAILS")
+  ) {
+    if (
+      w === "H" ||
+      w === "1" ||
+      w === "HEAD" ||
+      w === "HEADS" ||
+      w.startsWith("HEAD") ||
+      rn.startsWith("HEAD")
+    ) {
+      return "HEAD";
+    }
+    if (
+      w === "T" ||
+      w === "2" ||
+      w === "TAIL" ||
+      w === "TAILS" ||
+      w.startsWith("TAIL") ||
+      rn.startsWith("TAIL")
+    ) {
+      return "TAIL";
+    }
+  }
   if (ev.includes("ANDAR") || id === "99.0025" || id === "99.0034") {
     if (w === "A" || w === "ANDAR") return "ANDAR";
     if (w === "B" || w === "BAHAR") return "BAHAR";
@@ -901,7 +929,9 @@ function handleCasinoPacket(raw, shardIdx = 0) {
             }
           }
 
-          const cardsClosed = areCardsClosed(currentCards);
+          // 88.0021 (Heads & Tails) is a coin game with no playing cards — never treat missing cards as round reset
+          const isCardlessTable = eventId === "88.0021";
+          const cardsClosed = isCardlessTable ? false : areCardsClosed(currentCards);
           const isRoundReset = isNewRound || cardsClosed || roundStatus === "PLACE_THE_BET";
 
           const merged = {
@@ -1103,7 +1133,8 @@ export async function getScrapedCasinoLiveOdds(gameId) {
 
     // CRITICAL: When cards are closed ('0') or new active round has started,
     // NEVER return badgeresult/winner! Badge MUST immediately close!
-    const cardsClosed = areCardsClosed(cached.cardsArr);
+    const isCardlessTable = gId === "88.0021";
+    const cardsClosed = isCardlessTable ? false : areCardsClosed(cached.cardsArr);
     const isActiveRound = cached.roundStatus === "PLACE_THE_BET" || (liveLeftSec > 0 && !isSuspended);
 
     if (cardsClosed || isActiveRound) {
@@ -1233,7 +1264,21 @@ export async function getDedicatedCasinoResult(gameId) {
 
   // 1. Instant declared result from live WebSocket stream RAM cache (<1ms latency)
   const latest = casinoLatestResultCache.get(gId);
-  if (latest && latest.roundId) {
+  const liveOdds = casinoOddsCache.get(gId);
+  const liveRoundId = liveOdds?.roundId ? String(liveOdds.roundId) : "";
+  const isHeadTails = gId === "88.0021";
+  const isLatestStaleForHeadTails =
+    isHeadTails &&
+    latest &&
+    liveRoundId &&
+    String(latest.roundId) !== liveRoundId &&
+    (liveOdds?.status === "SUSPEND" ||
+      liveOdds?.status === "SUSPENDED" ||
+      liveOdds?.roundStatus === "SUSPEND" ||
+      liveOdds?.roundStatus === "RESULT_DECLARED" ||
+      liveOdds?.leftSec <= 0);
+
+  if (latest && latest.roundId && !isLatestStaleForHeadTails) {
     return {
       success: true,
       data: latest,
@@ -1242,27 +1287,28 @@ export async function getDedicatedCasinoResult(gameId) {
   }
 
   // 2. Check if current live odds in RAM has a declared winner
-  const liveOdds = casinoOddsCache.get(gId);
   if (liveOdds && (liveOdds.gameResult || liveOdds.winner || liveOdds.roundStatus === "RESULT_DECLARED")) {
     const rawWinner = liveOdds.winner || liveOdds.gameResult;
     if (rawWinner) {
       const resolved = resolveWinnerLabel(rawWinner, null, liveOdds.eventName, gId);
-      const res = {
-        eventId: gId,
-        eventName: liveOdds.eventName,
-        roundId: liveOdds.roundId,
-        winner: resolved,
-        gameResult: resolved,
-        badgeresult: resolved,
-        badgeResult: resolved,
-        status: "RESULT_DECLARED",
-        roundStatus: "RESULT_DECLARED",
-        cardsArr: liveOdds.cardsArr,
-        timestamp: Date.now(),
-        declaredAt: new Date().toISOString(),
-      };
-      casinoLatestResultCache.set(gId, res);
-      return { success: true, data: res, source: "live_odds_cache" };
+      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
+        const res = {
+          eventId: gId,
+          eventName: liveOdds.eventName,
+          roundId: liveOdds.roundId,
+          winner: resolved,
+          gameResult: resolved,
+          badgeresult: resolved,
+          badgeResult: resolved,
+          status: "RESULT_DECLARED",
+          roundStatus: "RESULT_DECLARED",
+          cardsArr: liveOdds.cardsArr,
+          timestamp: Date.now(),
+          declaredAt: new Date().toISOString(),
+        };
+        casinoLatestResultCache.set(gId, res);
+        return { success: true, data: res, source: "live_odds_cache" };
+      }
     }
   }
 
@@ -1277,25 +1323,35 @@ export async function getDedicatedCasinoResult(gameId) {
 
       const resolved = resolveWinnerLabel(first.winner || first.gameResult, runnerName, first.eventName, gId);
 
-      const formatted = {
-        eventId: gId,
-        eventName: first.eventName,
-        roundId: first.roundId,
-        winner: resolved,
-        gameResult: resolved,
-        badgeresult: resolved,
-        badgeResult: resolved,
-        status: "RESULT_DECLARED",
-        roundStatus: "RESULT_DECLARED",
-        cardsArr: first.cards || getDefaultCardsForTable(gId, first.eventName),
-        results: first.results || [],
-        timestamp: Date.now(),
-        declaredAt: new Date().toISOString(),
-      };
-      casinoLatestResultCache.set(gId, formatted);
-      return { success: true, data: formatted, source: "upstream_results" };
+      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
+        const formatted = {
+          eventId: gId,
+          eventName: first.eventName,
+          roundId: first.roundId,
+          winner: resolved,
+          gameResult: resolved,
+          badgeresult: resolved,
+          badgeResult: resolved,
+          status: "RESULT_DECLARED",
+          roundStatus: "RESULT_DECLARED",
+          cardsArr: first.cards || getDefaultCardsForTable(gId, first.eventName),
+          results: first.results || [],
+          timestamp: Date.now(),
+          declaredAt: new Date().toISOString(),
+        };
+        casinoLatestResultCache.set(gId, formatted);
+        return { success: true, data: formatted, source: "upstream_results" };
+      }
     }
   } catch (e) {}
+
+  if (latest && latest.roundId) {
+    return {
+      success: true,
+      data: latest,
+      source: "live_socket_stream",
+    };
+  }
 
   return {
     success: false,
