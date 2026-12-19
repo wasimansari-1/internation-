@@ -20,6 +20,7 @@ import {
 import { casinoConfig } from "../config/casinoConfig.js";
 import { providerManager } from "../providers/index.js";
 import { lucky09Engine, LUCKY09_GAME_ID } from "../services/lucky09Engine.js";
+import { headTailsEngine, HEADTAILS_GAME_ID } from "../services/headTailsEngine.js";
 
 const router = express.Router();
 
@@ -637,6 +638,35 @@ router.get("/lucky09/round/:roundId", (req, res) => {
   return res.json({ success: true, data: round, source: "lucky09_rng_engine" });
 });
 
+// Dedicated standalone fair RNG endpoints for 88.0021 (Heads & Tails)
+router.get("/headtails/state", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  return res.json({ success: true, data: headTailsEngine.getLiveOdds() });
+});
+
+router.get("/headtails/results", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const limit = req.query.limit ? Number(req.query.limit) : 10;
+  return res.json({
+    success: true,
+    data: headTailsEngine.getHistory(limit),
+    source: "headtails_rng_engine",
+  });
+});
+
+router.get("/headtails/round/:roundId", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const round = headTailsEngine.getRoundById(req.params.roundId);
+  if (!round) {
+    return res.status(404).json({
+      success: false,
+      message: "Round not found",
+      data: null,
+    });
+  }
+  return res.json({ success: true, data: round, source: "headtails_rng_engine" });
+});
+
 router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
   if (String(gameId) === LUCKY09_GAME_ID) {
@@ -645,6 +675,14 @@ router.get("/results/:gameId", async (req, res) => {
       success: true,
       data: lucky09Engine.getHistory(),
       source: "lucky09_rng_engine",
+    });
+  }
+  if (String(gameId) === HEADTAILS_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: headTailsEngine.getHistory(),
+      source: "headtails_rng_engine",
     });
   }
   const cacheKey = `casino_results_${gameId}`;
@@ -735,6 +773,10 @@ router.get("/result/:gameId", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(lucky09Engine.getLatestResult());
   }
+  if (String(gameId) === HEADTAILS_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(headTailsEngine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -749,6 +791,10 @@ router.get("/latest-result/:gameId", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(lucky09Engine.getLatestResult());
   }
+  if (String(gameId) === HEADTAILS_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(headTailsEngine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -762,6 +808,10 @@ router.get("/:gameId/result", async (req, res) => {
   if (String(gameId) === LUCKY09_GAME_ID) {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(lucky09Engine.getLatestResult());
+  }
+  if (String(gameId) === HEADTAILS_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(headTailsEngine.getLatestResult());
   }
   try {
     const result = await getDedicatedCasinoResult(gameId);
@@ -779,6 +829,14 @@ router.get("/live-odds/:gameId", async (req, res) => {
       success: true,
       data: lucky09Engine.getLiveOdds(),
       source: "lucky09_rng_engine",
+    });
+  }
+  if (String(gameId) === HEADTAILS_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: headTailsEngine.getLiveOdds(),
+      source: "headtails_rng_engine",
     });
   }
   try {
