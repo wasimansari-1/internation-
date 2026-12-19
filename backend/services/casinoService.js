@@ -50,7 +50,6 @@ export const activeCasinoSubscribers = new Set([
   "99.0009", // INSTANT WORLI
   "99.0050", // BOLLYWOOD CASINO
   "99.0006", // INA MINA DIKA
-  "88.0019", // LUCKY 0 TO 9
   "88.0021", // HEADS & TAILS
 ]);
 export const casinoOddsCache = new Map();
@@ -150,19 +149,6 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   if (ev.includes("ANDAR") || id === "99.0025" || id === "99.0034") {
     if (w === "A" || w === "ANDAR") return "ANDAR";
     if (w === "B" || w === "BAHAR") return "BAHAR";
-  }
-  if (
-    id === "88.0019" ||
-    ev.includes("LUCKY 0 TO 9") ||
-    ev.includes("LUCKY 0-9") ||
-    ev.includes("LUCKY09")
-  ) {
-    if (/^[0-9]$/.test(w)) return w;
-    if (/^[0-9]$/.test(rn)) return rn;
-    const wMatch = w.match(/^(?:NUMBER\s*|NO\.?\s*)?([0-9])$/);
-    if (wMatch) return wMatch[1];
-    const rnMatch = rn.match(/^(?:NUMBER\s*|NO\.?\s*)?([0-9])$/);
-    if (rnMatch) return rnMatch[1];
   }
   if (ev.includes("LUCKY") || id === "99.0030" || id === "99.0031" || id === "99.0032") {
     if (w === "L" || w === "LOW" || w === "LOW CARD") return "LOW CARD";
@@ -943,8 +929,8 @@ function handleCasinoPacket(raw, shardIdx = 0) {
             }
           }
 
-          // 88.0021 (Heads & Tails) and 88.0019 (Lucky 0 to 9) have no playing cards — never treat missing cards as round reset
-          const isCardlessTable = eventId === "88.0021" || eventId === "88.0019";
+          // 88.0021 (Heads & Tails) is a coin game with no playing cards — never treat missing cards as round reset
+          const isCardlessTable = eventId === "88.0021";
           const cardsClosed = isCardlessTable ? false : areCardsClosed(currentCards);
           const isRoundReset = isNewRound || cardsClosed || roundStatus === "PLACE_THE_BET";
 
@@ -1147,7 +1133,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
 
     // CRITICAL: When cards are closed ('0') or new active round has started,
     // NEVER return badgeresult/winner! Badge MUST immediately close!
-    const isCardlessTable = gId === "88.0021" || gId === "88.0019";
+    const isCardlessTable = gId === "88.0021";
     const cardsClosed = isCardlessTable ? false : areCardsClosed(cached.cardsArr);
     const isActiveRound = cached.roundStatus === "PLACE_THE_BET" || (liveLeftSec > 0 && !isSuspended);
 
@@ -1281,14 +1267,8 @@ export async function getDedicatedCasinoResult(gameId) {
   const liveOdds = casinoOddsCache.get(gId);
   const liveRoundId = liveOdds?.roundId ? String(liveOdds.roundId) : "";
   const isHeadTails = gId === "88.0021";
-  const isLucky09 = gId === "88.0019";
-  const isValidForTable = (val) => {
-    if (isHeadTails) return val === "HEAD" || val === "TAIL";
-    if (isLucky09) return /^[0-9]$/.test(String(val ?? ""));
-    return true;
-  };
-  const isLatestStaleForCardless =
-    (isHeadTails || isLucky09) &&
+  const isLatestStaleForHeadTails =
+    isHeadTails &&
     latest &&
     liveRoundId &&
     String(latest.roundId) !== liveRoundId &&
@@ -1298,7 +1278,7 @@ export async function getDedicatedCasinoResult(gameId) {
       liveOdds?.roundStatus === "RESULT_DECLARED" ||
       liveOdds?.leftSec <= 0);
 
-  if (latest && latest.roundId && !isLatestStaleForCardless) {
+  if (latest && latest.roundId && !isLatestStaleForHeadTails) {
     return {
       success: true,
       data: latest,
@@ -1311,7 +1291,7 @@ export async function getDedicatedCasinoResult(gameId) {
     const rawWinner = liveOdds.winner || liveOdds.gameResult;
     if (rawWinner) {
       const resolved = resolveWinnerLabel(rawWinner, null, liveOdds.eventName, gId);
-      if (isValidForTable(resolved)) {
+      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
         const res = {
           eventId: gId,
           eventName: liveOdds.eventName,
@@ -1343,7 +1323,7 @@ export async function getDedicatedCasinoResult(gameId) {
 
       const resolved = resolveWinnerLabel(first.winner || first.gameResult, runnerName, first.eventName, gId);
 
-      if (isValidForTable(resolved)) {
+      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
         const formatted = {
           eventId: gId,
           eventName: first.eventName,

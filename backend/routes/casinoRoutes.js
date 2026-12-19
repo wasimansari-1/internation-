@@ -611,7 +611,7 @@ router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
   const cacheKey = `casino_results_${gameId}`;
 
-  const cacheTtlMs = String(gameId) === "88.0021" || String(gameId) === "88.0019" ? 300 : 2500;
+  const cacheTtlMs = String(gameId) === "88.0021" ? 300 : 2500;
   const enrichedData = await telemetry.deduplicateOrFetch(cacheKey, cacheTtlMs, async () => {
     resultsProviderCounter++;
     const shardIdx = getShanShardForGame(gameId);
@@ -667,9 +667,6 @@ router.get("/results/:gameId", async (req, res) => {
               ...item,
               ...(String(gameId) === "88.0021" && !item.winner && (badge === "HEAD" || badge === "TAIL")
                 ? { winner: badge }
-                : {}),
-              ...(String(gameId) === "88.0019" && !item.winner && /^[0-9]$/.test(String(badge ?? ""))
-                ? { winner: String(badge) }
                 : {}),
               badgeresult: badge,
               badgeResult: badge,
