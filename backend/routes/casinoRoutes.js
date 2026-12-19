@@ -616,7 +616,7 @@ router.get("/lucky09/state", (req, res) => {
 
 router.get("/lucky09/results", (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-  const limit = req.query.limit ? Number(req.query.limit) : 20;
+  const limit = req.query.limit ? Number(req.query.limit) : 10;
   return res.json({
     success: true,
     data: lucky09Engine.getHistory(limit),
