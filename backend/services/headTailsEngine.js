@@ -32,7 +32,7 @@ const HISTORY_FILE = path.join(DATA_DIR, "headtails_history.json");
 // 95% of every round's pool goes to the house, 5% is returned to winners.
 const HOUSE_EDGE_PCT = 0.95;
 const WINNERS_POOL_SHARE = 1 - HOUSE_EDGE_PCT;
-const SIDE_ODDS = 1.9; // cosmetic display odds
+const SIDE_ODDS = 1.9;            // cosmetic display odds
 const MIN_BET = 100;
 const MAX_BET = 100000;
 
@@ -145,19 +145,11 @@ class HeadTailsEngine {
     this.started = false;
   }
 
-  _loadHistory() {
-    /* same */
-  }
-  _saveHistory() {
-    /* same */
-  }
+  _loadHistory() { /* same */ }
+  _saveHistory() { /* same */ }
 
-  start() {
-    /* same */
-  }
-  stop() {
-    /* same */
-  }
+  start() { /* same */ }
+  stop() { /* same */ }
 
   _startNextRound(now) {
     const roundId = formatRoundId(now, this.lastRoundId);
@@ -323,10 +315,7 @@ class HeadTailsEngine {
       leftSec = bettingSec > 0 ? bettingSec + 25 : 25;
     } else if (isFlipping) {
       const remainingFlipMs = Math.max(0, r.flipEndsAt - now);
-      leftSec = Math.min(
-        25,
-        Math.max(1, Math.ceil(remainingFlipMs / 1000) + 22),
-      );
+      leftSec = Math.min(25, Math.max(1, Math.ceil(remainingFlipMs / 1000) + 22));
       bettingSec = 0;
     }
 
@@ -364,11 +353,7 @@ class HeadTailsEngine {
       result: winner,
       badgeresult: winner,
       badgeResult: winner,
-      marketArr: buildMarketArr(
-        r.roundId,
-        !isBetting,
-        isDeclared ? r.winner : null,
-      ),
+      marketArr: buildMarketArr(r.roundId, !isBetting, isDeclared ? r.winner : null),
       recentResults: this.getHistory(),
       timestamp: now,
       // Live exposure (helpful for admin UI)
@@ -377,12 +362,8 @@ class HeadTailsEngine {
   }
 
   _poolSummary() {
-    const head = this.bets
-      .filter((b) => b.side === "HEAD")
-      .reduce((s, b) => s + b.amount, 0);
-    const tail = this.bets
-      .filter((b) => b.side === "TAIL")
-      .reduce((s, b) => s + b.amount, 0);
+    const head = this.bets.filter(b => b.side === "HEAD").reduce((s,b)=>s+b.amount,0);
+    const tail = this.bets.filter(b => b.side === "TAIL").reduce((s,b)=>s+b.amount,0);
     return {
       headTotal: head,
       tailTotal: tail,
@@ -395,10 +376,7 @@ class HeadTailsEngine {
 
   getHistory(limit = MAX_HISTORY) {
     this.ensureRunning();
-    const safeLimit = Math.max(
-      1,
-      Math.min(MAX_HISTORY, Number(limit) || MAX_HISTORY),
-    );
+    const safeLimit = Math.max(1, Math.min(MAX_HISTORY, Number(limit) || MAX_HISTORY));
     return this.history.slice(0, safeLimit);
   }
 
@@ -413,11 +391,7 @@ class HeadTailsEngine {
         source: "headtails_simulation_engine",
       };
     }
-    return {
-      success: true,
-      data: latest,
-      source: "headtails_simulation_engine",
-    };
+    return { success: true, data: latest, source: "headtails_simulation_engine" };
   }
 
   getRoundById(roundId) {
