@@ -20,6 +20,7 @@ import streamRouter from "./routes/streamRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import wingoRouter from "./routes/wingoRoutes.js";
 import directStreamRouter from "./directStreamEngine/index.js";
+import headTailsQaSimRouter from "./routes/headTailsQaSimRoutes.js";
 import { ipWhitelistGuard } from "./middleware/securityMiddleware.js";
 import { securityService } from "./services/securityService.js";
 import { proxyRequest } from "./services/authService.js";
@@ -176,6 +177,10 @@ app.use("/api/admin", adminRouter);
 app.use("/api/master", adminRouter);
 app.use("/api/wingo", wingoRouter);
 app.use("/api/direct-stream", directStreamRouter);
+if (process.env.NODE_ENV !== "production") {
+  app.use("/api/qa/headtails-sim", headTailsQaSimRouter);
+  console.log("[DEV QA] Mounted isolated Head & Tails virtual QA simulator at /api/qa/headtails-sim");
+}
 
 // Stream Relay Fallback & Asset Proxy (Guarantees zero 404s for Nanocosmos / H5Live Player)
 app.get("/api/relay/route/:wsid", async (req, res) => {

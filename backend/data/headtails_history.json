@@ -1,0 +1,752 @@
+[
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204327",
+    "roundId": "821261219204327",
+    "winner": "HEAD",
+    "result": "HEAD",
+    "gameResult": "HEAD",
+    "badgeresult": "HEAD",
+    "badgeResult": "HEAD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204327_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "8ace29da3e60777bc4075085b5d8dffd11a4dedf1344483a42e32544b49e44f8",
+    "serverSeed": "1a32e490b6234d073d6416de1649a554",
+    "timestamp": 1797713007764,
+    "declaredAt": "2026-12-19T20:43:27.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204301",
+    "roundId": "821261219204301",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204301_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "282187f811fba123a2eb1b5fff1d6274b8e46f82476f4126565faf240118b15c",
+    "serverSeed": "a109cb501170ada49850803eb83e4e8f",
+    "timestamp": 1797712981764,
+    "declaredAt": "2026-12-19T20:43:01.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204235",
+    "roundId": "821261219204235",
+    "winner": "HEAD",
+    "result": "HEAD",
+    "gameResult": "HEAD",
+    "badgeresult": "HEAD",
+    "badgeResult": "HEAD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204235_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "29b7e9f9802b0354604bfeb1558ebfd5dc1b528e0e195448b2985cab1f35b24b",
+    "serverSeed": "bfa656aa32304a40025b14de29b91947",
+    "timestamp": 1797712955764,
+    "declaredAt": "2026-12-19T20:42:35.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204209",
+    "roundId": "821261219204209",
+    "winner": "HEAD",
+    "result": "HEAD",
+    "gameResult": "HEAD",
+    "badgeresult": "HEAD",
+    "badgeResult": "HEAD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204209_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "7f4fa7fe91881f184212a9b8d7273024867328dd3edf1e70c8207d82e4073f17",
+    "serverSeed": "54156c898435f4ecafce6dcd7bab2b2a",
+    "timestamp": 1797712929764,
+    "declaredAt": "2026-12-19T20:42:09.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204143",
+    "roundId": "821261219204143",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204143_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "e12e5632e3501c1c51a59eee0f550b674c475ed4421edeb3d6052b53b3115bc1",
+    "serverSeed": "d0f23dd8bbfa9277f4d73922ccc1968d",
+    "timestamp": 1797712903764,
+    "declaredAt": "2026-12-19T20:41:43.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204117",
+    "roundId": "821261219204117",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204117_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "d5fe992c4fce81157452db5ee3197d6cc5fa4bd2c990c7e0329724954cc32a72",
+    "serverSeed": "6a6ffb01a26d50dc890546a1b6d6041a",
+    "timestamp": 1797712877764,
+    "declaredAt": "2026-12-19T20:41:17.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204051",
+    "roundId": "821261219204051",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204051_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "0317629291b4455e4edda2b398d5f290461aa47818acac6788806fdda71a7715",
+    "serverSeed": "6a293f339c53103a35fd84c7f56a8b8a",
+    "timestamp": 1797712851764,
+    "declaredAt": "2026-12-19T20:40:51.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219204025",
+    "roundId": "821261219204025",
+    "winner": "HEAD",
+    "result": "HEAD",
+    "gameResult": "HEAD",
+    "badgeresult": "HEAD",
+    "badgeResult": "HEAD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219204025_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "4ca50309ef6ff265fe273a37df204577e84e812861ce611fef47a071676e18c6",
+    "serverSeed": "b42592b3d338fc62a4991ffd162dc677",
+    "timestamp": 1797712825764,
+    "declaredAt": "2026-12-19T20:40:25.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219203959",
+    "roundId": "821261219203959",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219203959_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "e0910e65b532adcc153349c306f4ff21ac2903a7dbbbbf8d2706d7e20db734fe",
+    "serverSeed": "ec66b6e0d3f0cda2f048e1e11bd8ced1",
+    "timestamp": 1797712799764,
+    "declaredAt": "2026-12-19T20:39:59.764Z"
+  },
+  {
+    "eventId": "88.0021",
+    "eventName": "HEADS & TAILS",
+    "mid": "821261219203933",
+    "roundId": "821261219203933",
+    "winner": "TAIL",
+    "result": "TAIL",
+    "gameResult": "TAIL",
+    "badgeresult": "TAIL",
+    "badgeResult": "TAIL",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "821261219203933_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "HEADS",
+          "2": "TAILS"
+        },
+        "runners": [
+          {
+            "selectionId": "1",
+            "name": "HEADS",
+            "runnerName": "HEADS",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "TAILS",
+            "runnerName": "TAILS",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.9,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "d08c872dbce15630612a43df9bd1a62646d1f86cc55a6274476b820b6e038fcb",
+    "serverSeed": "0f4a03cf401c44e2c2c644d02a23083d",
+    "timestamp": 1797712773764,
+    "declaredAt": "2026-12-19T20:39:33.764Z"
+  }
+]
