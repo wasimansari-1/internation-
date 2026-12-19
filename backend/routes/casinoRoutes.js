@@ -611,7 +611,8 @@ router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
   const cacheKey = `casino_results_${gameId}`;
 
-  const cacheTtlMs = String(gameId) === "88.0021" ? 300 : 2500;
+  const cacheTtlMs =
+    String(gameId) === "88.0021" || String(gameId) === "88.0019" ? 300 : 2500;
   const enrichedData = await telemetry.deduplicateOrFetch(cacheKey, cacheTtlMs, async () => {
     resultsProviderCounter++;
     const shardIdx = getShanShardForGame(gameId);
@@ -662,10 +663,20 @@ router.get("/results/:gameId", async (req, res) => {
             const mainMkt = item.results?.find((m) => m.marketName === "WINNER" || m.index === 0);
             const winRunner = mainMkt?.runners?.find((rn) => rn.result === "WINNER");
             const runnerName = winRunner && mainMkt?.runnersName ? mainMkt.runnersName[winRunner.selectionId] : null;
-            const badge = resolveWinnerLabel(item.winner || item.gameResult, runnerName, item.eventName, gameId);
+            const rawItemWinner =
+              item.winner !== null && item.winner !== undefined && item.winner !== ""
+                ? item.winner
+                : item.gameResult;
+            const badge = resolveWinnerLabel(rawItemWinner, runnerName, item.eventName, gameId);
+            const isHeadTailsMissingWinner =
+              String(gameId) === "88.0021" && !item.winner && (badge === "HEAD" || badge === "TAIL");
+            const isLucky09MissingWinner =
+              String(gameId) === "88.0019" &&
+              (item.winner === null || item.winner === undefined || item.winner === "") &&
+              /^[0-9]$/.test(String(badge ?? "").trim());
             return {
               ...item,
-              ...(String(gameId) === "88.0021" && !item.winner && (badge === "HEAD" || badge === "TAIL")
+              ...(isHeadTailsMissingWinner || isLucky09MissingWinner
                 ? { winner: badge }
                 : {}),
               badgeresult: badge,

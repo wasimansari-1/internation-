@@ -51,6 +51,7 @@ export const activeCasinoSubscribers = new Set([
   "99.0050", // BOLLYWOOD CASINO
   "99.0006", // INA MINA DIKA
   "88.0021", // HEADS & TAILS
+  "88.0019", // LUCKY 0 TO 9
 ]);
 export const casinoOddsCache = new Map();
 export const casinoLatestResultCache = new Map();
@@ -119,6 +120,25 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   }
 
   // 1. Table specific overrides
+  if (
+    id === "88.0019" ||
+    ev.includes("LUCKY 0 TO 9") ||
+    ev.includes("LUCKY 0-9") ||
+    ev.includes("LUCKY09")
+  ) {
+    const rawCandidate =
+      winner === 0 || winner === "0"
+        ? "0"
+        : w !== ""
+          ? w
+          : runnerName === 0 || runnerName === "0"
+            ? "0"
+            : rn;
+    const exactDigit = rawCandidate.match(/^[0-9]$/);
+    if (exactDigit) return exactDigit[0];
+    const wordMatch = rawCandidate.match(/(?:NUMBER|NO\.?|NUM)\s*([0-9])\b/);
+    if (wordMatch) return wordMatch[1];
+  }
   if (
     id === "88.0021" ||
     ev.includes("HEADS & TAILS") ||
@@ -929,8 +949,8 @@ function handleCasinoPacket(raw, shardIdx = 0) {
             }
           }
 
-          // 88.0021 (Heads & Tails) is a coin game with no playing cards — never treat missing cards as round reset
-          const isCardlessTable = eventId === "88.0021";
+          // 88.0021 (Heads & Tails) & 88.0019 (Lucky 0 to 9) have no playing cards — never treat missing cards as round reset
+          const isCardlessTable = eventId === "88.0021" || eventId === "88.0019";
           const cardsClosed = isCardlessTable ? false : areCardsClosed(currentCards);
           const isRoundReset = isNewRound || cardsClosed || roundStatus === "PLACE_THE_BET";
 
@@ -968,23 +988,28 @@ function handleCasinoPacket(raw, shardIdx = 0) {
 
           let declaredWinner = isRoundReset
             ? null
-            : (resultsArrWinner ||
-               gameResult ||
-               payload?.gameResult ||
-               packet?.gameResult ||
-               payload?.winner ||
-               packet?.winner);
+            : (resultsArrWinner !== null && resultsArrWinner !== undefined && resultsArrWinner !== ""
+                ? resultsArrWinner
+                : gameResult !== null && gameResult !== undefined && gameResult !== ""
+                  ? gameResult
+                  : payload?.gameResult !== null && payload?.gameResult !== undefined && payload?.gameResult !== ""
+                    ? payload.gameResult
+                    : packet?.gameResult !== null && packet?.gameResult !== undefined && packet?.gameResult !== ""
+                      ? packet.gameResult
+                      : payload?.winner !== null && payload?.winner !== undefined && payload?.winner !== ""
+                        ? payload.winner
+                        : packet?.winner);
 
           if (
             !isRoundReset &&
-            (declaredWinner ||
+            ((declaredWinner !== null && declaredWinner !== undefined && declaredWinner !== "") ||
               roundStatus === "RESULT_DECLARED" ||
               payload?.roundStatus === "RESULT_DECLARED")
           ) {
             if (!merged.declaredAt) {
               merged.declaredAt = Date.now();
             }
-            if (declaredWinner) {
+            if (declaredWinner !== null && declaredWinner !== undefined && declaredWinner !== "") {
               const resolved = resolveWinnerLabel(declaredWinner, null, merged.eventName, eventId);
               if (resolved && resolved !== "WINNER" && resolved !== "DECLARED") {
                 merged.winner = resolved;
@@ -1133,7 +1158,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
 
     // CRITICAL: When cards are closed ('0') or new active round has started,
     // NEVER return badgeresult/winner! Badge MUST immediately close!
-    const isCardlessTable = gId === "88.0021";
+    const isCardlessTable = gId === "88.0021" || gId === "88.0019";
     const cardsClosed = isCardlessTable ? false : areCardsClosed(cached.cardsArr);
     const isActiveRound = cached.roundStatus === "PLACE_THE_BET" || (liveLeftSec > 0 && !isSuspended);
 
@@ -1207,7 +1232,11 @@ export async function getScrapedCasinoLiveOdds(gameId) {
       };
     });
 
-    const resolvedWinner = resolveWinnerLabel(latest.winner || latest.gameResult, null, latest.eventName, gId);
+    const rawLatestWinner =
+      latest.winner !== null && latest.winner !== undefined && latest.winner !== ""
+        ? latest.winner
+        : latest.gameResult;
+    const resolvedWinner = resolveWinnerLabel(rawLatestWinner, null, latest.eventName, gId);
     const seededRoundId = latest.roundId || String(Date.now());
     // Never overwrite a newer active round in RAM with an older REST round
     if (
@@ -1267,8 +1296,14 @@ export async function getDedicatedCasinoResult(gameId) {
   const liveOdds = casinoOddsCache.get(gId);
   const liveRoundId = liveOdds?.roundId ? String(liveOdds.roundId) : "";
   const isHeadTails = gId === "88.0021";
-  const isLatestStaleForHeadTails =
-    isHeadTails &&
+  const isLucky09 = gId === "88.0019";
+  const isValidCardlessWinner = (val) => {
+    if (isHeadTails) return val === "HEAD" || val === "TAIL";
+    if (isLucky09) return /^[0-9]$/.test(String(val ?? "").trim());
+    return true;
+  };
+  const isLatestStaleForCardless =
+    (isHeadTails || isLucky09) &&
     latest &&
     liveRoundId &&
     String(latest.roundId) !== liveRoundId &&
@@ -1278,7 +1313,7 @@ export async function getDedicatedCasinoResult(gameId) {
       liveOdds?.roundStatus === "RESULT_DECLARED" ||
       liveOdds?.leftSec <= 0);
 
-  if (latest && latest.roundId && !isLatestStaleForHeadTails) {
+  if (latest && latest.roundId && !isLatestStaleForCardless) {
     return {
       success: true,
       data: latest,
@@ -1287,11 +1322,19 @@ export async function getDedicatedCasinoResult(gameId) {
   }
 
   // 2. Check if current live odds in RAM has a declared winner
-  if (liveOdds && (liveOdds.gameResult || liveOdds.winner || liveOdds.roundStatus === "RESULT_DECLARED")) {
-    const rawWinner = liveOdds.winner || liveOdds.gameResult;
-    if (rawWinner) {
+  if (
+    liveOdds &&
+    ((liveOdds.gameResult !== null && liveOdds.gameResult !== undefined && liveOdds.gameResult !== "") ||
+      (liveOdds.winner !== null && liveOdds.winner !== undefined && liveOdds.winner !== "") ||
+      liveOdds.roundStatus === "RESULT_DECLARED")
+  ) {
+    const rawWinner =
+      liveOdds.winner !== null && liveOdds.winner !== undefined && liveOdds.winner !== ""
+        ? liveOdds.winner
+        : liveOdds.gameResult;
+    if (rawWinner !== null && rawWinner !== undefined && rawWinner !== "") {
       const resolved = resolveWinnerLabel(rawWinner, null, liveOdds.eventName, gId);
-      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
+      if (isValidCardlessWinner(resolved)) {
         const res = {
           eventId: gId,
           eventName: liveOdds.eventName,
@@ -1320,10 +1363,14 @@ export async function getDedicatedCasinoResult(gameId) {
       const mainMkt = first.results?.find((m) => m.marketName === "WINNER" || m.index === 0);
       const winRunner = mainMkt?.runners?.find((rn) => rn.result === "WINNER");
       const runnerName = winRunner && mainMkt?.runnersName ? mainMkt.runnersName[winRunner.selectionId] : null;
+      const rawFirstWinner =
+        first.winner !== null && first.winner !== undefined && first.winner !== ""
+          ? first.winner
+          : first.gameResult;
 
-      const resolved = resolveWinnerLabel(first.winner || first.gameResult, runnerName, first.eventName, gId);
+      const resolved = resolveWinnerLabel(rawFirstWinner, runnerName, first.eventName, gId);
 
-      if (!isHeadTails || resolved === "HEAD" || resolved === "TAIL") {
+      if (isValidCardlessWinner(resolved)) {
         const formatted = {
           eventId: gId,
           eventName: first.eventName,
