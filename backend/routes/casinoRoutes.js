@@ -19,6 +19,7 @@ import {
 } from "../services/casinoService.js";
 import { casinoConfig } from "../config/casinoConfig.js";
 import { providerManager } from "../providers/index.js";
+import { lucky09Engine, LUCKY09_GAME_ID } from "../services/lucky09Engine.js";
 
 const router = express.Router();
 
@@ -607,8 +608,45 @@ router.get("/stream-proxy/:gameId", async (req, res) => {
 let resultsProviderCounter = 0;
 const lastKnownResultsMap = new Map();
 
+// Dedicated standalone fair RNG endpoints for 88.0019 (Lucky 0 to 9)
+router.get("/lucky09/state", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  return res.json({ success: true, data: lucky09Engine.getLiveOdds() });
+});
+
+router.get("/lucky09/results", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const limit = req.query.limit ? Number(req.query.limit) : 20;
+  return res.json({
+    success: true,
+    data: lucky09Engine.getHistory(limit),
+    source: "lucky09_rng_engine",
+  });
+});
+
+router.get("/lucky09/round/:roundId", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const round = lucky09Engine.getRoundById(req.params.roundId);
+  if (!round) {
+    return res.status(404).json({
+      success: false,
+      message: "Round not found",
+      data: null,
+    });
+  }
+  return res.json({ success: true, data: round, source: "lucky09_rng_engine" });
+});
+
 router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
+  if (String(gameId) === LUCKY09_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: lucky09Engine.getHistory(),
+      source: "lucky09_rng_engine",
+    });
+  }
   const cacheKey = `casino_results_${gameId}`;
 
   const cacheTtlMs = String(gameId) === "88.0021" ? 300 : 2500;
@@ -693,6 +731,10 @@ router.get("/results/:gameId", async (req, res) => {
 // Dedicated ultra-fast result API (instant response as soon as round ends)
 router.get("/result/:gameId", async (req, res) => {
   const { gameId } = req.params;
+  if (String(gameId) === LUCKY09_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(lucky09Engine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -703,6 +745,10 @@ router.get("/result/:gameId", async (req, res) => {
 
 router.get("/latest-result/:gameId", async (req, res) => {
   const { gameId } = req.params;
+  if (String(gameId) === LUCKY09_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(lucky09Engine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -713,6 +759,10 @@ router.get("/latest-result/:gameId", async (req, res) => {
 
 router.get("/:gameId/result", async (req, res) => {
   const { gameId } = req.params;
+  if (String(gameId) === LUCKY09_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(lucky09Engine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -723,6 +773,14 @@ router.get("/:gameId/result", async (req, res) => {
 
 router.get("/live-odds/:gameId", async (req, res) => {
   const { gameId } = req.params;
+  if (String(gameId) === LUCKY09_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: lucky09Engine.getLiveOdds(),
+      source: "lucky09_rng_engine",
+    });
+  }
   try {
     const data = await getScrapedCasinoLiveOdds(gameId);
     if (data) {
