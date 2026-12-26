@@ -21,6 +21,10 @@ import { casinoConfig } from "../config/casinoConfig.js";
 import { providerManager } from "../providers/index.js";
 import { lucky09Engine, LUCKY09_GAME_ID } from "../services/lucky09Engine.js";
 import { headTailsEngine, HEADTAILS_GAME_ID } from "../services/headTailsEngine.js";
+import {
+  dreamCatcherEngine,
+  DREAMCATCHER_GAME_ID,
+} from "../services/dreamCatcherEngine.js";
 
 const router = express.Router();
 
@@ -667,6 +671,35 @@ router.get("/headtails/round/:roundId", (req, res) => {
   return res.json({ success: true, data: round, source: "headtails_rng_engine" });
 });
 
+// Dedicated standalone fair RNG endpoints for 88.0020 (Dream Catcher)
+router.get("/dreamcatcher/state", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  return res.json({ success: true, data: dreamCatcherEngine.getLiveOdds() });
+});
+
+router.get("/dreamcatcher/results", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const limit = req.query.limit ? Number(req.query.limit) : 10;
+  return res.json({
+    success: true,
+    data: dreamCatcherEngine.getHistory(limit),
+    source: "dreamcatcher_rng_engine",
+  });
+});
+
+router.get("/dreamcatcher/round/:roundId", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  const round = dreamCatcherEngine.getRoundById(req.params.roundId);
+  if (!round) {
+    return res.status(404).json({
+      success: false,
+      message: "Round not found",
+      data: null,
+    });
+  }
+  return res.json({ success: true, data: round, source: "dreamcatcher_rng_engine" });
+});
+
 router.get("/results/:gameId", async (req, res) => {
   const { gameId } = req.params;
   if (String(gameId) === LUCKY09_GAME_ID) {
@@ -683,6 +716,14 @@ router.get("/results/:gameId", async (req, res) => {
       success: true,
       data: headTailsEngine.getHistory(),
       source: "headtails_rng_engine",
+    });
+  }
+  if (String(gameId) === DREAMCATCHER_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: dreamCatcherEngine.getHistory(),
+      source: "dreamcatcher_rng_engine",
     });
   }
   const cacheKey = `casino_results_${gameId}`;
@@ -777,6 +818,10 @@ router.get("/result/:gameId", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(headTailsEngine.getLatestResult());
   }
+  if (String(gameId) === DREAMCATCHER_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(dreamCatcherEngine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -795,6 +840,10 @@ router.get("/latest-result/:gameId", async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(headTailsEngine.getLatestResult());
   }
+  if (String(gameId) === DREAMCATCHER_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(dreamCatcherEngine.getLatestResult());
+  }
   try {
     const result = await getDedicatedCasinoResult(gameId);
     return res.json(result);
@@ -812,6 +861,10 @@ router.get("/:gameId/result", async (req, res) => {
   if (String(gameId) === HEADTAILS_GAME_ID) {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return res.json(headTailsEngine.getLatestResult());
+  }
+  if (String(gameId) === DREAMCATCHER_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json(dreamCatcherEngine.getLatestResult());
   }
   try {
     const result = await getDedicatedCasinoResult(gameId);
@@ -837,6 +890,14 @@ router.get("/live-odds/:gameId", async (req, res) => {
       success: true,
       data: headTailsEngine.getLiveOdds(),
       source: "headtails_rng_engine",
+    });
+  }
+  if (String(gameId) === DREAMCATCHER_GAME_ID) {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    return res.json({
+      success: true,
+      data: dreamCatcherEngine.getLiveOdds(),
+      source: "dreamcatcher_rng_engine",
     });
   }
   try {

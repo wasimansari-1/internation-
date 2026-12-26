@@ -1,0 +1,3592 @@
+[
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070327",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "6",
+    "gameResult": "6",
+    "badgeresult": "6",
+    "badgeResult": "6",
+    "color": "BLACK",
+    "parity": "EVEN",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070327_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070327_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070327_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "e3f42cafbdc29f4cc5301144eed864a8097b4dcb4107bab324557e08f11ae69a",
+    "serverSeed": "68be9e6e51244f2fd3975daf8822aab0",
+    "timestamp": 1798268607401,
+    "declaredAt": "2026-12-26T07:03:27.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070257",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "color": "RED",
+    "parity": "ODD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070257_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070257_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070257_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "c8e6e4c1981e9f1ca08b2da4c28f8de4c98d7ade2429cb9ed619c7a304ae2bbe",
+    "serverSeed": "b8276d91bce070cce919e0950dcdb86e",
+    "timestamp": 1798268577401,
+    "declaredAt": "2026-12-26T07:02:57.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070227",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "6",
+    "gameResult": "6",
+    "badgeresult": "6",
+    "badgeResult": "6",
+    "color": "BLACK",
+    "parity": "EVEN",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070227_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070227_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070227_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "89e3a88ba770afeba811e169655ca660a0a4415a9b84ec25627798c3262c99b0",
+    "serverSeed": "c37e57f101b2225d8dde4aae1d3b1d7d",
+    "timestamp": 1798268547401,
+    "declaredAt": "2026-12-26T07:02:27.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070157",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "color": "RED",
+    "parity": "ODD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070157_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070157_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070157_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "7fff9867e6d1bb959dc9cebe818b62a02674dcf7c5893db25171a1deb7bf83e4",
+    "serverSeed": "e212f64c05da0261b233dd15f5c7a1b3",
+    "timestamp": 1798268517401,
+    "declaredAt": "2026-12-26T07:01:57.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070127",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "8",
+    "gameResult": "8",
+    "badgeresult": "8",
+    "badgeResult": "8",
+    "color": "BLACK",
+    "parity": "EVEN",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070127_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070127_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070127_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "86e927bb256f3c4dc2870e274ed52276fae79aca2c72dbd58e57d263c911a140",
+    "serverSeed": "dc647dc9518c319979cf13c3ad7ffc41",
+    "timestamp": 1798268487401,
+    "declaredAt": "2026-12-26T07:01:27.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070057",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "color": "RED",
+    "parity": "ODD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070057_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070057_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070057_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "5475b27587290fd32d6b87df2006ad591897956ff2349b6c2d9becc0468b7820",
+    "serverSeed": "f1aa4e92d638b0adb7f38bc7b09b8e97",
+    "timestamp": 1798268457401,
+    "declaredAt": "2026-12-26T07:00:57.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226070027",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "5",
+    "gameResult": "5",
+    "badgeresult": "5",
+    "badgeResult": "5",
+    "color": "RED",
+    "parity": "ODD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226070027_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226070027_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226070027_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "aa9c81a7de07ddbe496e24208a0bffe8ee295785557f933b7f0d1f6fd9a61a55",
+    "serverSeed": "8a2163347e9206a3a54f90df4149b585",
+    "timestamp": 1798268427401,
+    "declaredAt": "2026-12-26T07:00:27.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226065957",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "0",
+    "gameResult": "0",
+    "badgeresult": "0",
+    "badgeResult": "0",
+    "color": "GREEN",
+    "parity": "ZERO",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226065957_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226065957_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226065957_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "db382b1955e1079e95ae2bd4cd424da98faa1da570d129a59ee9e543d072ead7",
+    "serverSeed": "943b0ea7f3df2ca03bbcdd0eab7ff71f",
+    "timestamp": 1798268397401,
+    "declaredAt": "2026-12-26T06:59:57.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226065927",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "4",
+    "gameResult": "4",
+    "badgeresult": "4",
+    "badgeResult": "4",
+    "color": "BLACK",
+    "parity": "EVEN",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226065927_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226065927_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226065927_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "eff1090a0931bced76362d5c5aa6b3011607f4a960b7b9a7aa939e818b0a4df3",
+    "serverSeed": "f54f6c81e8732010a714cfcaeb7498a8",
+    "timestamp": 1798268367401,
+    "declaredAt": "2026-12-26T06:59:27.401Z"
+  },
+  {
+    "eventId": "88.0019",
+    "eventName": "LUCKY 0 TO 9",
+    "roundId": "819261226065857",
+    "playMoney": {
+      "mode": "PLAY_MONEY",
+      "scope": "TABLE",
+      "label": "Play money | USER 5% · ADMIN 95% | Separate from wheel bets",
+      "userWinPercent": 5,
+      "adminWinPercent": 95,
+      "ticket": null,
+      "winner": null,
+      "status": "SAMPLE"
+    },
+    "winner": "5",
+    "gameResult": "5",
+    "badgeresult": "5",
+    "badgeResult": "5",
+    "color": "RED",
+    "parity": "ODD",
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "819261226065857_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "7": "7",
+          "8": "8",
+          "9": "9"
+        },
+        "runners": [
+          {
+            "selectionId": "0",
+            "name": "0",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "1",
+            "name": "1",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "2",
+            "name": "2",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "3",
+            "name": "3",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "4",
+            "name": "4",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "5",
+            "name": "5",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "6",
+            "name": "6",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "7",
+            "name": "7",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "8",
+            "name": "8",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "9",
+            "name": "9",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 9.5,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "marketId": "819261226065857_ODD_EVEN",
+        "marketName": "ODD/EVEN",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "EVEN": "EVEN",
+          "ODD": "ODD"
+        },
+        "runners": [
+          {
+            "selectionId": "EVEN",
+            "name": "EVEN",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "ODD",
+            "name": "ODD",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "marketId": "819261226065857_COLOR",
+        "marketName": "COLOR",
+        "min": 100,
+        "max": 100000,
+        "status": "SUSPEND",
+        "runnersName": {
+          "RED": "RED",
+          "BLACK": "BLACK"
+        },
+        "runners": [
+          {
+            "selectionId": "RED",
+            "name": "RED",
+            "status": "WINNER",
+            "result": "WINNER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "selectionId": "BLACK",
+            "name": "BLACK",
+            "status": "LOSER",
+            "result": "LOSER",
+            "price": {
+              "back": [
+                {
+                  "price": 1.95,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "71af4c7e0dbdca64208939f086242661f2ddb245949c5a2a3397be0e85016aae",
+    "serverSeed": "7138341fa2163d50aadc28172ea24cb9",
+    "timestamp": 1798268337401,
+    "declaredAt": "2026-12-26T06:58:57.401Z"
+  }
+]

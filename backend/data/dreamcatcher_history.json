@@ -1,0 +1,2732 @@
+[
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070330",
+    "roundId": "820261226070330",
+    "winner": "20",
+    "result": "20",
+    "gameResult": "20",
+    "badgeresult": "20",
+    "badgeResult": "20",
+    "sectorIndex": 2,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070330_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "86e22d6a88f61fbeb4742930f2b609e476364aebb9d65e1e4939681ceb5008e2",
+    "serverSeed": "a449ca7a7923998b5253bb3d0d7cbdf0",
+    "timestamp": 1798268610394,
+    "declaredAt": "2026-12-26T07:03:30.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070301",
+    "roundId": "820261226070301",
+    "winner": "1",
+    "result": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "sectorIndex": 45,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070301_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "e06e59ba7b09d3cbb97815f233bb39828ae91eb485cd826460759192ed8fa824",
+    "serverSeed": "564f6d5fe2571fcf2de2524e146d75ca",
+    "timestamp": 1798268581394,
+    "declaredAt": "2026-12-26T07:03:01.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070232",
+    "roundId": "820261226070232",
+    "winner": "5",
+    "result": "5",
+    "gameResult": "5",
+    "badgeresult": "5",
+    "badgeResult": "5",
+    "sectorIndex": 13,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070232_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "71f146d2a2c4e9ca313fbc8530e87bcce306deeaabd41dde08bf268143506dce",
+    "serverSeed": "08a1d3a56e61656b1edeee8c732aaee0",
+    "timestamp": 1798268552394,
+    "declaredAt": "2026-12-26T07:02:32.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070203",
+    "roundId": "820261226070203",
+    "winner": "1",
+    "result": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "sectorIndex": 3,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070203_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "4067751563eee90aa19293599be57f51a371606824311202eef073f3717e9109",
+    "serverSeed": "2b865b07c3ceea463995436ab3f8d49b",
+    "timestamp": 1798268523394,
+    "declaredAt": "2026-12-26T07:02:03.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070134",
+    "roundId": "820261226070134",
+    "winner": "1",
+    "result": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "sectorIndex": 39,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070134_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "8c4c7f0c2c49280070643cc2a77a480cd667a40ca64521a965506226f7ffc28c",
+    "serverSeed": "1d27aba3a59c8d94cf8cbeff4db8bbae",
+    "timestamp": 1798268494394,
+    "declaredAt": "2026-12-26T07:01:34.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070105",
+    "roundId": "820261226070105",
+    "winner": "2",
+    "result": "2",
+    "gameResult": "2",
+    "badgeresult": "2",
+    "badgeResult": "2",
+    "sectorIndex": 0,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070105_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "98c78bb7f03039140f9cef6b3d33cdbe2eef83888398a7fb2f624382ee850d9a",
+    "serverSeed": "68c8b853437c14307d0cae3b0b75c5b6",
+    "timestamp": 1798268465394,
+    "declaredAt": "2026-12-26T07:01:05.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070036",
+    "roundId": "820261226070036",
+    "winner": "5",
+    "result": "5",
+    "gameResult": "5",
+    "badgeresult": "5",
+    "badgeResult": "5",
+    "sectorIndex": 8,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070036_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "eea9a86bd131eb1fce3233e71260ae5758795891fa7fb29525abde93089a4c97",
+    "serverSeed": "8bba9b59e62869f2cd7066d3b12bd646",
+    "timestamp": 1798268436394,
+    "declaredAt": "2026-12-26T07:00:36.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226070007",
+    "roundId": "820261226070007",
+    "winner": "2",
+    "result": "2",
+    "gameResult": "2",
+    "badgeresult": "2",
+    "badgeResult": "2",
+    "sectorIndex": 10,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226070007_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "f3b435f661a026b1d2ed9e26e599a373127d5b064f1a828a5d5dc7532ffe035f",
+    "serverSeed": "870df600f66414edd8b6f274662fa708",
+    "timestamp": 1798268407394,
+    "declaredAt": "2026-12-26T07:00:07.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226065938",
+    "roundId": "820261226065938",
+    "winner": "5",
+    "result": "5",
+    "gameResult": "5",
+    "badgeresult": "5",
+    "badgeResult": "5",
+    "sectorIndex": 31,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226065938_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "03ed8dc45bdb704dd466928400c5e12009fdf21b7bf3c0bf6cdf80cfa074e2d9",
+    "serverSeed": "db2e26668e6b5021db964dbb9d63a6f5",
+    "timestamp": 1798268378394,
+    "declaredAt": "2026-12-26T06:59:38.394Z"
+  },
+  {
+    "eventId": "88.0020",
+    "eventName": "DREAM CATCHER",
+    "mid": "820261226065909",
+    "roundId": "820261226065909",
+    "winner": "1",
+    "result": "1",
+    "gameResult": "1",
+    "badgeresult": "1",
+    "badgeResult": "1",
+    "sectorIndex": 14,
+    "status": "RESULT_DECLARED",
+    "roundStatus": "RESULT_DECLARED",
+    "results": [
+      {
+        "index": 0,
+        "marketId": "820261226065909_WINNER",
+        "marketName": "WINNER",
+        "min": 100,
+        "max": 100000,
+        "gstatus": "SUSPEND",
+        "status": "SUSPEND",
+        "runnersName": {
+          "1": "1",
+          "2": "2",
+          "5": "5",
+          "10": "10",
+          "20": "20",
+          "40": "40"
+        },
+        "runners": [
+          {
+            "sid": "1",
+            "selectionId": "1",
+            "nat": "1",
+            "name": "1",
+            "runnerName": "1",
+            "odds": 2,
+            "gstatus": "WINNER",
+            "status": "WINNER",
+            "result": "WINNER",
+            "back": [
+              {
+                "odds": 2,
+                "price": 2,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 2,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "2",
+            "selectionId": "2",
+            "nat": "2",
+            "name": "2",
+            "runnerName": "2",
+            "odds": 3,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 3,
+                "price": 3,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 3,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "5",
+            "selectionId": "5",
+            "nat": "5",
+            "name": "5",
+            "runnerName": "5",
+            "odds": 6,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 6,
+                "price": 6,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 6,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "10",
+            "selectionId": "10",
+            "nat": "10",
+            "name": "10",
+            "runnerName": "10",
+            "odds": 11,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 11,
+                "price": 11,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 11,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "20",
+            "selectionId": "20",
+            "nat": "20",
+            "name": "20",
+            "runnerName": "20",
+            "odds": 21,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 21,
+                "price": 21,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 21,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          },
+          {
+            "sid": "40",
+            "selectionId": "40",
+            "nat": "40",
+            "name": "40",
+            "runnerName": "40",
+            "odds": 41,
+            "gstatus": "LOSER",
+            "status": "LOSER",
+            "result": "LOSER",
+            "back": [
+              {
+                "odds": 41,
+                "price": 41,
+                "size": 100000
+              }
+            ],
+            "lay": [
+              {
+                "odds": 0,
+                "price": 0,
+                "size": 0
+              }
+            ],
+            "price": {
+              "back": [
+                {
+                  "price": 41,
+                  "size": 100000
+                }
+              ],
+              "lay": [
+                {
+                  "price": 0,
+                  "size": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "commitHash": "ba811a5174b2440bea4d3738f6a1a18658472a7b6b79b2acd772e7dc359b5cf8",
+    "serverSeed": "a7027c1067864ef9a0f2d809310a9936",
+    "timestamp": 1798268349394,
+    "declaredAt": "2026-12-26T06:59:09.394Z"
+  }
+]
