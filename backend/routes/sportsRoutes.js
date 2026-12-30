@@ -270,9 +270,19 @@ router.post("/market-results", async (req, res) => {
   res.status(result.statusCode).json(result);
 });
 
+function resolveScoreSportId(eventId, querySportId) {
+  if (querySportId !== undefined && querySportId !== null && String(querySportId).trim() !== "") {
+    return String(querySportId).trim();
+  }
+  const id = String(eventId || "").trim();
+  if (id.startsWith("100")) return "1";
+  if (id.startsWith("200")) return "2";
+  return "4";
+}
+
 router.get("/score/:eventId", async (req, res) => {
   const { eventId } = req.params;
-  const { sportId = "4" } = req.query;
+  const sportId = resolveScoreSportId(eventId, req.query?.sportId);
   const data = await getLiveScoreData(eventId, sportId);
   if (!data) {
     return res.json({
@@ -294,7 +304,7 @@ router.get("/score/:eventId", async (req, res) => {
 
 router.get("/scoreboard-frame/:eventId", async (req, res) => {
   const { eventId } = req.params;
-  const { sportId = "4" } = req.query;
+  const sportId = resolveScoreSportId(eventId, req.query?.sportId);
   const initialData = await getLiveScoreData(eventId, sportId);
 
   const initialJson = JSON.stringify(initialData || {

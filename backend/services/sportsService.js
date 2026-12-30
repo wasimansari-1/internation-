@@ -19,17 +19,23 @@ const scoreCache = new Map();
 const liveRatesCache = new Map();
 const inFlightRatesRequests = new Map();
 
-export async function getLiveScoreData(eventId, sportId = "4") {
+export async function getLiveScoreData(eventId, sportId = null) {
   const eIdStr = String(eventId || "").trim();
   if (!eIdStr) return null;
 
-  const cacheKey = `${eIdStr}_${sportId}`;
+  const inferredSportId = eIdStr.startsWith("100")
+    ? "1"
+    : eIdStr.startsWith("200")
+      ? "2"
+      : "4";
+  const sId = String(sportId || inferredSportId);
+
+  const cacheKey = `${eIdStr}_${sId}`;
   const cached = scoreCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < 800) {
     return cached.data;
   }
 
-  const sId = String(sportId || "4");
   const primaryColl =
     sId === "1"
       ? "soccerScore"
@@ -37,17 +43,13 @@ export async function getLiveScoreData(eventId, sportId = "4") {
         ? "tennisScore"
         : "cricketScore";
 
-  const allColls = [primaryColl, "cricketScore", "soccerScore", "tennisScore"].filter(
-    (c, i, arr) => arr.indexOf(c) === i,
-  );
-
   const url = `https://firestore.googleapis.com/v1/projects/universe-score/databases/(default)/documents:runQuery`;
 
   try {
     let targetDoc = null;
-    let usedColl = primaryColl;
+    const usedColl = primaryColl;
 
-    // Fast parallel query across primary collection first
+    // Query strictly the sport's own Firestore collection (never cross-match wrong sport scorecards)
     const primaryQueries = ["eventId", "exEventId"].map((fieldPath) => ({
       structuredQuery: {
         from: [{ collectionId: primaryColl }],
@@ -71,50 +73,13 @@ export async function getLiveScoreData(eventId, sportId = "4") {
       for (const res of primaryResults) {
         if (res?.data?.[0]?.document?.fields) {
           targetDoc = res.data[0].document.fields;
-          usedColl = primaryColl;
           break;
         }
       }
     } catch (e) {}
 
-    // Fallback: search other collections if not found in primary
     if (!targetDoc) {
-      const otherColls = allColls.filter((c) => c !== primaryColl);
-      for (const coll of otherColls) {
-        const otherQueries = ["eventId", "exEventId"].map((fieldPath) => ({
-          structuredQuery: {
-            from: [{ collectionId: coll }],
-            where: {
-              fieldFilter: {
-                field: { fieldPath },
-                op: "EQUAL",
-                value: { stringValue: eIdStr },
-              },
-            },
-            limit: 1,
-          },
-        }));
-
-        try {
-          const results = await Promise.all(
-            otherQueries.map((q) =>
-              axios.post(url, q, { timeout: 1200 }).catch(() => null),
-            ),
-          );
-          for (const res of results) {
-            if (res?.data?.[0]?.document?.fields) {
-              targetDoc = res.data[0].document.fields;
-              usedColl = coll;
-              break;
-            }
-          }
-        } catch (e) {}
-        if (targetDoc) break;
-      }
-    }
-
-    if (!targetDoc) {
-      // If we have stale cached data, keep serving it to prevent UI freeze
+      // If we have stale cached data for this same sport, keep serving it
       if (cached?.data) {
         return cached.data;
       }
