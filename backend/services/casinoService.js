@@ -211,6 +211,67 @@ export function resolveWinnerLabel(winner, runnerName, eventName = "", eventId =
   return null;
 }
 
+/**
+ * Parse Universe Casino roundId timestamp (<prefix><DD><MM><HH><mm><ss>) into UTC epoch ms.
+ * Picks the year closest to nowMs so Dec 31 -> Jan 1 and month rollovers (31 -> 01) work accurately.
+ */
+function parseUniverseRoundTimestamp(roundId, nowMs = Date.now()) {
+  const s = String(roundId || "").trim();
+  if (!/^\d{12,15}$/.test(s)) return null;
+
+  // 15-digit format (e.g. 821YYMMDDHHMMSS)
+  if (s.length === 15) {
+    const yy = Number(s.slice(3, 5));
+    const mm = Number(s.slice(5, 7));
+    const dd = Number(s.slice(7, 9));
+    const hh = Number(s.slice(9, 11));
+    const mi = Number(s.slice(11, 13));
+    const ss = Number(s.slice(13, 15));
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59 || ss > 59) return null;
+    return Date.UTC(2000 + yy, mm - 1, dd, hh, mi, ss);
+  }
+
+  // Standard 12/13-digit Universe format: <prefix><DD><MM><HH><mm><ss>
+  const tail = s.slice(-10);
+  const dd = Number(tail.slice(0, 2));
+  const mm = Number(tail.slice(2, 4));
+  const hh = Number(tail.slice(4, 6));
+  const mi = Number(tail.slice(6, 8));
+  const ss = Number(tail.slice(8, 10));
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59 || ss > 59) return null;
+
+  const curYear = new Date(nowMs).getUTCFullYear();
+  let bestTs = null;
+  let bestDiff = Infinity;
+  for (const y of [curYear - 1, curYear, curYear + 1]) {
+    const ts = Date.UTC(y, mm - 1, dd, hh, mi, ss);
+    const check = new Date(ts);
+    if (check.getUTCMonth() !== mm - 1 || check.getUTCDate() !== dd) continue;
+    const diff = Math.abs(ts - nowMs);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestTs = ts;
+    }
+  }
+  return bestTs;
+}
+
+function isRoundIdOlder(candidateId, currentId, nowMs = Date.now()) {
+  const c = String(candidateId || "").trim();
+  const cur = String(currentId || "").trim();
+  if (!c || !cur || c === cur) return false;
+  if (!/^\d+$/.test(c) || !/^\d+$/.test(cur)) return false;
+
+  const cTs = parseUniverseRoundTimestamp(c, nowMs);
+  const curTs = parseUniverseRoundTimestamp(cur, nowMs);
+  if (cTs !== null && curTs !== null) {
+    return cTs < curTs;
+  }
+
+  // If format cannot be parsed as a date, never drop incoming packets
+  return false;
+}
+
 const SHAN_ACCOUNT_COUNT = SHAN444_ACCOUNTS.length; // 18 dedicated Shan444 accounts
 
 // First 18 primary tables get strict 1-to-1 account mapping; extra tables distribute evenly across 0..17
@@ -745,13 +806,7 @@ function handleCasinoPacket(raw, shardIdx = 0) {
     };
 
     const incomingRoundId = payload?.roundId || packet.roundId;
-    if (
-      incomingRoundId &&
-      existing.roundId &&
-      /^\d+$/.test(String(incomingRoundId)) &&
-      /^\d+$/.test(String(existing.roundId)) &&
-      BigInt(String(incomingRoundId)) < BigInt(String(existing.roundId))
-    ) {
+    if (incomingRoundId && existing.roundId && isRoundIdOlder(incomingRoundId, existing.roundId)) {
       return;
     }
 
@@ -1210,12 +1265,7 @@ export async function getScrapedCasinoLiveOdds(gameId) {
     const resolvedWinner = resolveWinnerLabel(latest.winner || latest.gameResult, null, latest.eventName, gId);
     const seededRoundId = latest.roundId || String(Date.now());
     // Never overwrite a newer active round in RAM with an older REST round
-    if (
-      cached?.roundId &&
-      /^\d+$/.test(String(cached.roundId)) &&
-      /^\d+$/.test(String(seededRoundId)) &&
-      BigInt(String(seededRoundId)) < BigInt(String(cached.roundId))
-    ) {
+    if (cached?.roundId && isRoundIdOlder(seededRoundId, cached.roundId)) {
       return cached;
     }
     const seeded = {
